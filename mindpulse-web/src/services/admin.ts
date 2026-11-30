@@ -1,5 +1,6 @@
 import { supabase } from '../supabase/client';
 import { requireUserId } from './session';
+import { readStressFactors, StressFactorsView } from './stressFactors';
 import type { AppRole, StressLevel } from '../types/supabase';
 
 const notConfigured = () =>
@@ -562,6 +563,12 @@ export interface AdminResultRow {
   assessmentType: string | null;
   /** Tool title stored in survey_answers.jsonb; null on sessions saved before per-item answers existed. */
   toolTitle: string | null;
+  /**
+   * Self-reported stress factors (C2/C5) from survey_answers.stressFactors;
+   * null on sessions saved before the feature or when the patient never
+   * answered Part 3. Context only — never part of any score.
+   */
+  stressFactors: StressFactorsView | null;
   /** When a doctor last marked this result as reviewed; null = not reviewed (A-3). */
   reviewedAt: string | null;
 }
@@ -591,7 +598,7 @@ export const fetchAdminResults = async (): Promise<AdminResultRow[]> => {
     created_at: string;
     reviewed_at: string | null;
     assessment_type: string | null;
-    survey_answers: { toolTitle?: unknown } | null;
+    survey_answers: { toolTitle?: unknown; stressFactors?: unknown } | null;
   }>(
     'stress_sessions',
     'id, user_id, score, stress_level, heart_rate, survey_score, reaction_time_ms, emotion, face_confidence, created_at, reviewed_at, assessment_type, survey_answers',
@@ -637,6 +644,7 @@ export const fetchAdminResults = async (): Promise<AdminResultRow[]> => {
       assessmentType: row.assessment_type ?? null,
       reviewedAt: row.reviewed_at,
       toolTitle: typeof row.survey_answers?.toolTitle === 'string' ? row.survey_answers.toolTitle : null,
+      stressFactors: readStressFactors(row.survey_answers),
     };
   });
 };

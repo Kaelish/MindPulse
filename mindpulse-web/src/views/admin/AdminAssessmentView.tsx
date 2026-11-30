@@ -19,6 +19,7 @@ import {
 } from '../../services/assessmentTools';
 import { AssessmentOutcomes, fetchAssessmentOutcomes } from '../../services/assessmentOutcomes';
 import { AdminResultRow, assessmentNameOf } from '../../services/admin';
+import { formatStressFactors } from '../../services/stressFactors';
 import { QuestionEditModal } from './QuestionEditModal';
 import './AdminAssessmentView.css';
 
@@ -862,6 +863,11 @@ export const AdminAssessmentView: React.FC<AdminAssessmentViewProps> = ({ onSign
               <div>
                 <dt>Face Confidence</dt>
                 <dd>{viewing.faceConfidence == null ? '—' : `${viewing.faceConfidence}%`}</dd>
+              </div>
+              <div>
+                {/* C5 — the patient's own report, never a detected result. */}
+                <dt>Stress factors</dt>
+                <dd>{formatStressFactors(viewing.stressFactors)}</dd>
               </div>
             </dl>
             <div className="assessment-modal-actions">

@@ -54,8 +54,31 @@ export const ceb: Translations = {
       gridDevice: 'Paggamit sa Device',
       gridEnergy: 'Kusog',
     },
+    // Part 3 — kaugalingong ulat nga mga salik sa stress (C2). Mga kategorya
+    // gikan sa panukiduki sa grupo: Loquias (2026), Ybañez et al. (2026),
+    // Baron et al. (2025), Barrass et al. (2025), Sumicad et al. (2024),
+    // Dungon et al. (2024). Ids must match src/services/stressFactors.ts.
+    factors: {
+      pill: 'Mga Salik sa Kaguol',
+      question: 'Unsa ang nagkontribar sa imong kaguol dinhi sa karon? Pilion ang tanang naa sa lista.',
+      note: 'Kini imong kaugalingong report lamang — dili kini mousab sa imong iskor.',
+      other: 'Lain pa',
+      otherPlaceholder: 'Sultihan kami sa mubo (opsyonal)',
+      preferNotToSay: 'Mas gusto kong dili na lang isulti',
+      options: {
+        academics: 'Trabaho sa Eskwela ug Akademiko',
+        living_costs: 'Adlaw-adlaw nga Gasto',
+        school_work_expenses: 'Gasto sa Eskwela ug Trabaho',
+        workload: 'Kabug-at sa Trabaho ug Buluhaton',
+        time_scheduling: 'Oras ug Iskedyul',
+        sleep_health: 'Katulog ug Panglawas',
+        commute: 'Biyahe ug Transportasyon',
+        social_support: 'Kinabuhi sa Sosyal ug Suporta',
+      },
+    },
     footer: {
       continueToPart2: 'Padayon sa Bahin 2',
+      continueToPart3: 'Padayon',
       completeSurvey: 'Humnon ang Survey',
     },
   },
@@ -284,6 +307,11 @@ export const ceb: Translations = {
     fusionFace: 'Emosyon sa Nawong',
     fusionHeartRate: 'Pitik sa Kasingkasing',
     fusionReaction: 'Oras sa Reaksyon',
+    stressFactors: {
+      title: 'Unsa ang nagkontribar',
+      note: 'Ikaw ang nagreport niini sa imong check-in — konteksto lamang, dili kabahin sa imong kalkuladong iskor.',
+      declined: 'Mas gusto nimo nga dili na lang isulti.',
+    },
     advisoryLowTitle: 'Mura’g gawasnon ka karon.',
     advisoryLowBody: 'Padayon sa himsog nga mga batasan — maayo nga tulog, regular nga lawas nga kalihokan, ug mga koneksyon sa katawhan mubaba ang stress.',
     advisoryElevatedTitle: 'Mahimong taas ang imong mga timailhan sa stress',

@@ -8,6 +8,7 @@ import {
   isPss10Tool,
   updateAssessmentTool,
 } from '../../services/assessmentTools';
+import { fetchAssessmentOutcomes } from '../../services/assessmentOutcomes';
 
 jest.mock('../../components/navigation/AdminSidebar', () => ({
   AdminSidebar: () => null,
@@ -75,6 +76,19 @@ const ORIGINAL_APPETITE = 'How often did stress interfere with your appetite or 
 
 const renderView = () =>
   render(<AdminAssessmentView onSignOut={jest.fn()} onNavigate={jest.fn()} />);
+
+/** The detail modal opened for the given patient (its heading names it). */
+const detailDialogFor = (studentName: string): HTMLElement => {
+  const heading = screen.getByRole('heading', { name: studentName });
+  const dialog = heading.closest('[role="dialog"]');
+  expect(dialog).not.toBeNull();
+  return dialog as HTMLElement;
+};
+
+/** Closes the detail modal — it ships an ✕ and a footer Close button. */
+const closeDialog = (dialog: HTMLElement): void => {
+  fireEvent.click(within(dialog).getAllByRole('button', { name: 'Close' })[0]);
+};
 
 /** Every questionnaire textbox, in document order. */
 const questionBoxes = () =>
@@ -327,6 +341,75 @@ describe('AdminAssessmentView', () => {
         ],
       }),
     );
+  });
+
+  it('shows the patient-reported stress factors in the outcome detail modal', async () => {
+    const base = {
+      studentId: 'stu-1',
+      avatarUrl: null,
+      score: 62,
+      stressLevel: 'High',
+      heartRate: 88,
+      surveyScore: 55,
+      reactionTimeMs: 640,
+      emotion: 'sad',
+      faceConfidence: 84,
+      createdAt: '2026-05-04T08:30:00.000Z',
+      assessmentType: 'daily',
+      toolTitle: 'PSS-10 Stress Assessment',
+    };
+    (fetchAssessmentOutcomes as jest.Mock).mockResolvedValue({
+      totalThisMonth: 2,
+      uniqueStudents: 2,
+      avgOverall: 51,
+      thisWeek: 2,
+      components: [],
+      recent: [
+        {
+          ...base,
+          id: 'sess-new',
+          studentName: 'Maria Santos',
+          stressFactors: {
+            labels: ['Schoolwork & Academics', 'Other'],
+            otherText: 'rent week',
+            declined: false,
+          },
+        },
+        { ...base, id: 'sess-legacy', studentName: 'Juan Dela Cruz', stressFactors: null },
+        {
+          ...base,
+          id: 'sess-declined',
+          studentName: 'Ana Reyes',
+          stressFactors: { labels: [], otherText: null, declined: true },
+        },
+      ],
+    });
+
+    renderView();
+    await screen.findByText('PSS-10 Stress Assessment');
+    fireEvent.click(screen.getByRole('button', { name: /Assessment Outcomes/ }));
+
+    const viewButtons = await screen.findAllByRole('button', { name: /View/ });
+    expect(viewButtons).toHaveLength(3);
+
+    // New session: labels + the free-text note behind "Other".
+    fireEvent.click(viewButtons[0]);
+    let dialog = detailDialogFor('Maria Santos');
+    expect(within(dialog).getByText('Stress factors')).toBeInTheDocument();
+    expect(within(dialog).getByText('Schoolwork & Academics, Other: rent week')).toBeInTheDocument();
+    closeDialog(dialog);
+
+    // Pre-feature session: the row still renders, with the em-dash placeholder.
+    fireEvent.click(viewButtons[1]);
+    dialog = detailDialogFor('Juan Dela Cruz');
+    expect(within(dialog).getByText('Stress factors')).toBeInTheDocument();
+    expect(within(dialog).getByText('—')).toBeInTheDocument();
+    closeDialog(dialog);
+
+    // Declined: the explicit answer, never an empty cell.
+    fireEvent.click(viewButtons[2]);
+    dialog = detailDialogFor('Ana Reyes');
+    expect(within(dialog).getByText('Prefer not to say')).toBeInTheDocument();
   });
 
   it('validates custom answer options inside the modal', async () => {

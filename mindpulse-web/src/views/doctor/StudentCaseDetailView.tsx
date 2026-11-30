@@ -12,6 +12,7 @@ import {
   StudentSessionRecord,
 } from '../../services/studentCases';
 import { ConsultationSummaryForm } from '../../components/ConsultationSummaryForm';
+import { formatStressFactors } from '../../services/stressFactors';
 import type { WebConsultationItem } from '../../services/consultations';
 import {
   createRecommendation,
@@ -477,6 +478,18 @@ export const StudentCaseDetailView: React.FC<StudentCaseDetailViewProps> = ({ on
                     {openAnswers === session.id && (
                       <div className="survey-answers">
                         {session.surveyAnswers.toolTitle && <h3>{session.surveyAnswers.toolTitle}</h3>}
+                        {session.surveyAnswers.stressFactors && (
+                          <div className="survey-factors">
+                            <h3>Reported stress factors</h3>
+                            <div className="survey-answer-row">
+                              <span>
+                                {session.surveyAnswers.stressFactors.declined
+                                  ? 'The student preferred not to say.'
+                                  : formatStressFactors(session.surveyAnswers.stressFactors)}
+                              </span>
+                            </div>
+                          </div>
+                        )}
                         <ol>
                           {session.surveyAnswers.items.map((item) => (
                             <li className="survey-answer-row" key={item.id}>

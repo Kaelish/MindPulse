@@ -3,8 +3,10 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../theme/colors';
 import { StressSessionItem } from '../services/dashboard';
+import { readStressFactors, stressFactorDisplay, StressFactorsSnapshot } from '../services/stressFactors';
 import { supabase } from '../supabase/client';
 import { registerThemeStyles, tone, toneBg } from '../theme/theme';
+import { en } from '../i18n/en';
 
 interface SessionDetailModalProps {
   visible: boolean;
@@ -56,13 +58,18 @@ export const SessionDetailModal: React.FC<SessionDetailModalProps> = ({
   const lp = session ? levelPalette(session.status) : null;
   const time = session ? formatTime(session.createdAt) : null;
   const [answerItems, setAnswerItems] = useState<AnswerItem[]>([]);
+  /** Self-reported stress factors (C5); null on pre-feature/malformed rows. */
+  const [factors, setFactors] = useState<StressFactorsSnapshot | null>(null);
 
   useEffect(() => {
     setAnswerItems([]);
+    setFactors(null);
     if (!visible || !session) return;
-    const embedded = readAnswerItems((session as unknown as { survey_answers?: unknown }).survey_answers);
-    if (embedded.length > 0) {
-      setAnswerItems(embedded);
+    const embedded = (session as unknown as { survey_answers?: unknown }).survey_answers;
+    setFactors(readStressFactors(embedded));
+    const embeddedItems = readAnswerItems(embedded);
+    if (embeddedItems.length > 0) {
+      setAnswerItems(embeddedItems);
       return;
     }
     let cancelled = false;
@@ -75,9 +82,14 @@ export const SessionDetailModal: React.FC<SessionDetailModalProps> = ({
           .eq('is_deleted', false)
           .maybeSingle();
         if (cancelled) return;
-        setAnswerItems(readAnswerItems((data as { survey_answers?: unknown } | null)?.survey_answers));
+        const payload = (data as { survey_answers?: unknown } | null)?.survey_answers;
+        setAnswerItems(readAnswerItems(payload));
+        setFactors(readStressFactors(payload));
       } catch {
-        if (!cancelled) setAnswerItems([]);
+        if (!cancelled) {
+          setAnswerItems([]);
+          setFactors(null);
+        }
       }
     };
     void loadAnswers();
@@ -85,6 +97,10 @@ export const SessionDetailModal: React.FC<SessionDetailModalProps> = ({
       cancelled = true;
     };
   }, [visible, session]);
+
+  // English labels: this modal's copy has always been hardcoded English, so
+  // the doctor-facing wording stays identical to the snapshot's language.
+  const factorDisplay = stressFactorDisplay(factors, en.survey.factors.options, en.survey.factors.other);
 
   const metrics: { icon: any; label: string; value: string; color: string; bg: string }[] = [];
   if (session) {
@@ -187,6 +203,33 @@ export const SessionDetailModal: React.FC<SessionDetailModalProps> = ({
                 </>
               )}
 
+              {/* ── SELF-REPORTED STRESS FACTORS (C5) ── */}
+              {factorDisplay && (
+                <>
+                  <Text style={styles.sectionLabel}>STRESS FACTORS</Text>
+                  {factorDisplay.declined ? (
+                    <Text style={styles.emptyText}>You preferred not to say.</Text>
+                  ) : (
+                    <View style={styles.factorsCard}>
+                      {factorDisplay.chips.length > 0 && (
+                        <View style={styles.factorsChips}>
+                          {factorDisplay.chips.map((label) => (
+                            <View key={label} style={styles.factorsChip}>
+                              <Text style={styles.factorsChipText}>{label}</Text>
+                            </View>
+                          ))}
+                        </View>
+                      )}
+                      {factorDisplay.otherText ? (
+                        <Text style={styles.factorsOther}>
+                          {`${en.survey.factors.other}: ${factorDisplay.otherText}`}
+                        </Text>
+                      ) : null}
+                    </View>
+                  )}
+                </>
+              )}
+
               {/* ── NOTES ── */}
               {session.notes ? (
                 <>
@@ -269,6 +312,24 @@ const makeStyles = () => StyleSheet.create({
   notesText: { fontSize: 13, color: Colors.textPrimary, lineHeight: 19 },
 
   answerList: { gap: 10 },
+  /** Self-reported stress factors block (C5). */
+  factorsCard: {
+    backgroundColor: toneBg('#EEEDFE'),
+    borderRadius: 14,
+    padding: 14,
+    gap: 8,
+  },
+  factorsChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  factorsChip: {
+    backgroundColor: toneBg('#FFFFFF'),
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: toneBg('#D9D7FB'),
+  },
+  factorsChipText: { fontSize: 12, fontWeight: '700', color: tone('#4B44C8') },
+  factorsOther: { fontSize: 13, color: Colors.textPrimary, lineHeight: 18 },
   answerRow: {
     flexDirection: 'row',
     backgroundColor: Colors.surface,

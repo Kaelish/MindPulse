@@ -54,8 +54,31 @@ export const fil: Translations = {
       gridDevice: 'Paggamit ng Device',
       gridEnergy: 'Enerhiya',
     },
+    // Part 3 — sariling ulat na stress factors (C2). Mga kategorya mula sa
+    // pananaliksik ng grupo: Loquias (2026), Ybañez et al. (2026), Baron et al.
+    // (2025), Barrass et al. (2025), Sumicad et al. (2024), Dungon et al. (2024).
+    // Ids must match src/services/stressFactors.ts.
+    factors: {
+      pill: 'Mga Salik ng Stress',
+      question: 'Ano ang nag-aambag sa iyong stress kamakailan? Piliin ang lahat ng naaangkop.',
+      note: 'Ang mga ito ay iyong sariling ulat lamang — hindi nito binabago ang iyong score.',
+      other: 'Iba pa',
+      otherPlaceholder: 'Ilagay sa maikling salita (opsyonal)',
+      preferNotToSay: 'Mas gusto kong huwag nang sabihin',
+      options: {
+        academics: 'Gawa sa Paaralan at Akademiko',
+        living_costs: 'Pang-araw-araw na Gastos',
+        school_work_expenses: 'Gastos sa Paaralan at Trabaho',
+        workload: 'Bigat ng Trabaho at Gawain',
+        time_scheduling: 'Oras at Iskedyul',
+        sleep_health: 'Tulog at Kalusugan',
+        commute: 'Biyahe at Transportasyon',
+        social_support: 'Buhay Sosyal at Suporta',
+      },
+    },
     footer: {
       continueToPart2: 'Magpatuloy sa Bahagi 2',
+      continueToPart3: 'Magpatuloy',
       completeSurvey: 'Tapusin ang Survey',
     },
   },
@@ -284,6 +307,11 @@ export const fil: Translations = {
     fusionFace: 'Emosyon ng Mukha',
     fusionHeartRate: 'Tibok ng Puso',
     fusionReaction: 'Oras ng Reaksyon',
+    stressFactors: {
+      title: 'Ano ang nag-aambag',
+      note: 'Ikaw ang nag-ulat nito sa iyong check-in — konteksto lamang, hindi kasama sa iyong kalkuladong score.',
+      declined: 'Mas gusto mong huwag nang sabihin.',
+    },
     advisoryLowTitle: 'Mukhang relaxed ka ngayon.',
     advisoryLowBody: 'Panatilihin ang mga malusog na gawi — magandang tulog, regular na pisikal na aktibidad, at mga ugnayang panlipunan ang nagpapanatiling mababa ang stress.',
     advisoryElevatedTitle: 'Maaaring mataas ang mga indikador ng stress mo',

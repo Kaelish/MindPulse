@@ -1,6 +1,7 @@
 import { supabase } from '../supabase/client';
 import { requireUserId } from './session';
 import { fetchAvatarUrls } from './avatars';
+import { readStressFactors, StressFactorsView } from './stressFactors';
 import type { AssessmentType } from '../types/supabase';
 
 export type StudentCaseStatus = 'High Risk' | 'Moderate Risk' | 'Low Risk' | 'No Assessment';
@@ -227,6 +228,11 @@ export interface SurveyAnswerSet {
   toolId?: string;
   toolTitle?: string;
   items: SurveyAnswerItem[];
+  /**
+   * Self-reported stress factors (C2/C5) from survey_answers.stressFactors.
+   * Absent on sessions saved before Part 3 existed — always optional.
+   */
+  stressFactors?: StressFactorsView;
 }
 
 /** Tolerant parse of the survey_answers jsonb (null/legacy/garbage → null). */
@@ -242,10 +248,12 @@ const parseSurveyAnswers = (value: unknown): SurveyAnswerSet | null => {
       typeof (item as SurveyAnswerItem).value === 'number',
   );
   if (!items.length) return null;
+  const stressFactors = readStressFactors(value);
   return {
     toolId: typeof raw.toolId === 'string' ? raw.toolId : undefined,
     toolTitle: typeof raw.toolTitle === 'string' ? raw.toolTitle : undefined,
     items,
+    ...(stressFactors ? { stressFactors } : {}),
   };
 };
 

@@ -7,6 +7,7 @@ import { StressAnalysisLayout } from '../../components/StressAnalysisLayout';
 import { loadAssessmentState, saveAssessmentState, markDayComplete, isDayComplete, todayKey, AssessmentState } from './StressAssessmentHubScreen';
 import { saveNewStressSession, fetchTodayStressSession } from '../../services/dashboard';
 import { faceStress, fuseStressScore, heartRateStress, reactionStress } from '../../services/stressFormula';
+import { readStressFactors, stressFactorDisplay } from '../../services/stressFactors';
 import { fetchDoctorPanel, PanelDoctor } from '../../services/appointments';
 import {
   actionableTipsFor,
@@ -185,6 +186,17 @@ export const AssessmentResultScreen: React.FC<Props> = ({ onBack, onBookSession 
       face?.confidence ?? null,
       rxMs,
     ) ?? 0,
+  );
+
+  /**
+   * Self-reported stress factors (C5) — what the patient chose to share in
+   * Part 3 of the survey. Context only: nothing in this block feeds the score
+   * or band above, and it is absent on sessions saved before the feature.
+   */
+  const stressFactors = stressFactorDisplay(
+    readStressFactors(stateData.surveyAnswersSnapshot),
+    t.survey.factors.options,
+    t.survey.factors.other,
   );
 
   // Bands match dashboard levelForScore (High > 60, Moderate > 35, Low ≤ 35)
@@ -551,6 +563,37 @@ export const AssessmentResultScreen: React.FC<Props> = ({ onBack, onBookSession 
         )}
       </View>
 
+      {/* Self-reported stress factors (C5) — the patient's own selections,
+          labelled as self-report so they can never be mistaken for the
+          calculated stress classification above. Hidden entirely when the
+          session predates the feature or carries malformed data. */}
+      {stressFactors && (
+        <View style={styles.factorsCard}>
+          <Text style={styles.factorsTitle}>{t.results.stressFactors.title}</Text>
+          <Text style={styles.factorsNote}>{t.results.stressFactors.note}</Text>
+          {stressFactors.declined ? (
+            <Text style={styles.factorsDeclined}>{t.results.stressFactors.declined}</Text>
+          ) : (
+            <>
+              {stressFactors.chips.length > 0 && (
+                <View style={styles.factorsChips}>
+                  {stressFactors.chips.map((label) => (
+                    <View key={label} style={styles.factorsChip}>
+                      <Text style={styles.factorsChipText}>{label}</Text>
+                    </View>
+                  ))}
+                </View>
+              )}
+              {stressFactors.otherText ? (
+                <Text style={styles.factorsOther}>
+                  {`${t.survey.factors.other}: ${stressFactors.otherText}`}
+                </Text>
+              ) : null}
+            </>
+          )}
+        </View>
+      )}
+
       {/* Advisory Card */}
       {isLowStress ? (
         <View style={[styles.advisoryCard, { backgroundColor: toneBg('#E8F5E9') }]}>
@@ -887,6 +930,15 @@ const makeStyles = () => StyleSheet.create({
 
   fusionCard: { backgroundColor: toneBg('#FFF'), borderRadius: 16, padding: 20, marginBottom: 16, borderWidth: 1, borderColor: toneBg('#EEE') },
   fusionTitle: { fontSize: 14, fontWeight: '800', color: tone('#1A1A1A'), marginBottom: 16 },
+  /** Self-reported stress factors card (C5) — mirrors the fusion card. */
+  factorsCard: { backgroundColor: toneBg('#F4F6FF'), borderRadius: 16, padding: 20, marginBottom: 16, borderWidth: 1, borderColor: toneBg('#E4E8FB') },
+  factorsTitle: { fontSize: 14, fontWeight: '800', color: tone('#1A1A1A'), marginBottom: 6 },
+  factorsNote: { fontSize: 12, color: Colors.textSecondary, lineHeight: 17, marginBottom: 12 },
+  factorsDeclined: { fontSize: 13, fontStyle: 'italic', color: Colors.textSecondary },
+  factorsChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  factorsChip: { backgroundColor: toneBg('#EEEDFE'), borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: toneBg('#D9D7FB') },
+  factorsChipText: { fontSize: 12, fontWeight: '700', color: tone('#4B44C8') },
+  factorsOther: { marginTop: 10, fontSize: 13, color: tone('#1A1A1A'), lineHeight: 18 },
   fusionRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
   fusionLabelRow: { width: 130, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: 8 },
   fusionLabel: { fontSize: 11, color: tone('#888') },

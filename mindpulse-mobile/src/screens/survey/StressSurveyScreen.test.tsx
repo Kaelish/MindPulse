@@ -1,16 +1,16 @@
 /**
  * Regression test for the reported render crash
  * "Cannot read property 'options' of undefined" (StressSurveyScreen, line 49):
- * walking the whole survey — Part 1 → interstitial → Part 2 → completion —
- * must never white-screen, because a crash mid-survey destroys the patient's
- * in-progress answers.
+ * walking the whole survey — Part 1 → interstitial → Part 2 → Part 3 →
+ * completion — must never white-screen, because a crash mid-survey destroys
+ * the patient's in-progress answers.
  *
  * The screen's render path is plain RN primitives; the only native-backed
  * piece (react-native-safe-area-context) is mocked below, and the completion
  * path uses AsyncStorage, which jest.config.js already maps to its mock.
  */
 import React from 'react';
-import { TouchableOpacity } from 'react-native';
+import { TextInput, TouchableOpacity } from 'react-native';
 import { StressSurveyScreen } from './StressSurveyScreen';
 
 jest.mock('react-native-safe-area-context', () => {
@@ -33,11 +33,20 @@ const ReactTestRenderer = require('react-test-renderer') as {
   create: (element: React.ReactElement) => Renderer;
 };
 
-type TestNode = { props: { onPress?: () => void | Promise<void>; disabled?: boolean } };
+type TestNode = {
+  props: {
+    onPress?: () => void | Promise<void>;
+    disabled?: boolean;
+    onChangeText?: (value: string) => void;
+    value?: string;
+  };
+};
 
 type Renderer = {
   /** Re-fetched on demand: fiber wrappers go stale across re-renders. */
-  readonly root: { findAllByType: (type: unknown) => TestNode[] };
+  readonly root: {
+    findAllByType: (type: unknown) => TestNode[];
+  };
   toJSON: () => unknown;
 };
 
@@ -65,12 +74,35 @@ const answerAndNext = async (renderer: Renderer): Promise<void> => {
 
 const renderedText = (renderer: Renderer): string => JSON.stringify(renderer.toJSON() ?? '');
 
+/** Walks Part 1 → interstitial → Part 2 so Part 3 is on screen. */
+const walkToPart3 = async (renderer: Renderer): Promise<void> => {
+  for (let question = 0; question < 10; question += 1) await answerAndNext(renderer);
+  const interstitialButtons = renderer.root.findAllByType(TouchableOpacity);
+  await tap(interstitialButtons[interstitialButtons.length - 1]); // Start Part 2
+  for (let question = 0; question < 8; question += 1) await answerAndNext(renderer);
+  expect(renderedText(renderer)).toContain('What has been contributing to your stress lately?');
+};
+
+/** The last TouchableOpacity on screen is always the footer action. */
+const footerButton = (renderer: Renderer): TestNode => {
+  const buttons = renderer.root.findAllByType(TouchableOpacity);
+  return buttons[buttons.length - 1];
+};
+
+/** The saved assessment state written by the last completion of the walk. */
+const savedAssessmentState = (): Record<string, any> | null => {
+  const storage = require('@react-native-async-storage/async-storage')
+    .__INTERNAL_MOCK_STORAGE__ as Record<string, string>;
+  const key = Object.keys(storage).find((candidate) => candidate.startsWith('assessment_state'));
+  return key ? JSON.parse(storage[key]) : null;
+};
+
 // The full walk mounts 18 question screens; it takes ~4 s alone and can
 // exceed jest's 5 s default when other suites (e.g. the web build) compete
 // for CPU, so give it headroom instead of a load-dependent flake.
 jest.setTimeout(20000);
 
-test('full survey walk (Part 1 → interstitial → Part 2 → complete) never crashes', async () => {
+test('full survey walk (Part 1 → interstitial → Part 2 → Part 3 → complete) never crashes', async () => {
   const onBack = jest.fn();
   let renderer!: Renderer;
   await ReactTestRenderer.act(async () => {
@@ -89,14 +121,32 @@ test('full survey walk (Part 1 → interstitial → Part 2 → complete) never c
   await tap(interstitialButtons[interstitialButtons.length - 1]);
   expect(renderedText(renderer)).toContain('Sleep Hours'); // q101 pill
 
-  // Part 2: 8 lifestyle questions.
+  // Part 2: 8 lifestyle questions; the last one now continues into Part 3.
   for (let question = 0; question < 8; question += 1) {
     await answerAndNext(renderer);
     if (question === 0) expect(renderedText(renderer)).toContain('Breathing Pattern'); // q102 pill
   }
 
+  // Part 3 — the self-reported stress-factor step (C2). Nothing is selected
+  // yet, so the finish button stays disabled.
+  const finish = footerButton(renderer);
+  expect(finish.props.disabled).toBe(true);
+
+  await tap(renderer.root.findAllByType(TouchableOpacity)[2]); // first category
+  await tap(footerButton(renderer));
+
   // Completing the survey saves through AsyncStorage and hands back to the hub.
   expect(onBack).toHaveBeenCalledTimes(1);
+
+  // The stored snapshot still carries all 18 scored items (unchanged score
+  // math) plus the self-reported factors as a sibling key.
+  const saved = savedAssessmentState();
+  expect(saved).not.toBeNull();
+  expect(saved.surveyAnswersSnapshot.items).toHaveLength(18);
+  expect(saved.surveyAnswersSnapshot.stressFactors).toEqual({
+    selected: ['academics'],
+    declined: false,
+  });
 });
 
 test('header Back returns to the previous question and keeps answers; Exit leaves the survey', async () => {
@@ -166,4 +216,57 @@ test('Back walks one continuous stack across parts and exits from question 1', a
   expect(renderedText(renderer)).toContain('Unexpected Event'); // q1 pill
   await tap(headerBack());
   expect(onBack).toHaveBeenCalledTimes(1);
+});
+
+test('Part 3: Back keeps Part 2 answers, Prefer not to say is exclusive, Other reveals the note field', async () => {
+  const onBack = jest.fn();
+  let renderer!: Renderer;
+  await ReactTestRenderer.act(async () => {
+    renderer = ReactTestRenderer.create(<StressSurveyScreen onBack={onBack} />);
+  });
+  await walkToPart3(renderer);
+
+  const buttons = () => renderer.root.findAllByType(TouchableOpacity);
+  const headerBack = () => buttons()[0];
+  const checks = () => (renderedText(renderer).match(/✓/g) ?? []).length;
+  const input = () => renderer.root.findAllByType(TextInput);
+
+  expect(checks()).toBe(0);
+  expect(footerButton(renderer).props.disabled).toBe(true);
+  expect(input()).toHaveLength(0); // no free text until "Other" is picked
+
+  // Back from Part 3 lands on the last Part 2 question, answers intact.
+  await tap(headerBack());
+  expect(onBack).not.toHaveBeenCalled();
+  expect(renderedText(renderer)).toContain('Energy Level'); // q108 pill
+  expect(footerButton(renderer).props.disabled).toBe(false); // q108 was answered
+  expect(renderedText(renderer)).toContain('Continue'); // → Part 3 again
+  await tap(footerButton(renderer));
+  expect(renderedText(renderer)).toContain('What has been contributing to your stress lately?');
+
+  // "Prefer not to say" is exclusive: it clears the categories, and picking
+  // any category clears it back.
+  await tap(buttons()[11]);
+  expect(checks()).toBe(1);
+  expect(footerButton(renderer).props.disabled).toBe(false);
+  await tap(buttons()[2]);
+  expect(checks()).toBe(1); // the category replaced the decline, not stacked
+
+  // "Other" reveals the optional ≤120-char note field.
+  await tap(buttons()[10]);
+  expect(input()).toHaveLength(1);
+  await ReactTestRenderer.act(async () => {
+    input()[0].props.onChangeText?.('  exams   and rent  ');
+  });
+
+  await tap(footerButton(renderer));
+  expect(onBack).toHaveBeenCalledTimes(1);
+
+  // Trimmed + collapsed + capped free text rides along with the selections.
+  const saved = savedAssessmentState();
+  expect(saved.surveyAnswersSnapshot.stressFactors).toEqual({
+    selected: ['academics', 'other'],
+    otherText: 'exams and rent',
+    declined: false,
+  });
 });

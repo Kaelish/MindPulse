@@ -59,8 +59,31 @@ export const en: Translations = {
       gridDevice: 'Device Use',
       gridEnergy: 'Energy',
     },
+    // Part 3 — self-reported stress factors (C2). Categories drawn from the
+    // group's Cebu research: Loquias (2026), Ybañez et al. (2026), Baron et al.
+    // (2025), Barrass et al. (2025), Sumicad et al. (2024), Dungon et al. (2024).
+    // Ids must match src/services/stressFactors.ts.
+    factors: {
+      pill: 'Stress Factors',
+      question: 'What has been contributing to your stress lately? Select all that apply.',
+      note: 'Your picks are self-reported context only — they do not change your score.',
+      other: 'Other',
+      otherPlaceholder: 'Tell us briefly (optional)',
+      preferNotToSay: 'Prefer not to say',
+      options: {
+        academics: 'Schoolwork & Academics',
+        living_costs: 'Everyday Living Costs',
+        school_work_expenses: 'School & Work Expenses',
+        workload: 'Workload & Job Demands',
+        time_scheduling: 'Time & Scheduling',
+        sleep_health: 'Sleep & Personal Health',
+        commute: 'Commute & Transport',
+        social_support: 'Social Life & Support',
+      },
+    },
     footer: {
       continueToPart2: 'Continue to Part 2',
+      continueToPart3: 'Continue',
       completeSurvey: 'Complete Survey',
     },
   },
@@ -297,6 +320,11 @@ export const en: Translations = {
     fusionFace: 'Facial Emotion',
     fusionHeartRate: 'Heart Rate',
     fusionReaction: 'Reaction Time',
+    stressFactors: {
+      title: "What's been contributing",
+      note: 'Reported by you during this check-in — context only, not part of your calculated score.',
+      declined: 'You preferred not to say.',
+    },
     advisoryLowTitle: 'You seem relaxed today.',
     advisoryLowBody: 'Maintain healthy routines — good sleep, regular physical activity, and social connections keep stress low.',
     advisoryElevatedTitle: 'Your stress indicators may be elevated',

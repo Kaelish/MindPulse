@@ -10,6 +10,7 @@ import {
 } from '../../services/assessmentTools';
 import { requireUserId } from '../../services/session';
 import { fetchTodayStressSession } from '../../services/dashboard';
+import type { StressFactorsSnapshot } from '../../services/stressFactors';
 import { registerThemeStyles, tone, toneBg } from '../../theme/theme';
 import { useTranslation } from '../../i18n/language';
 
@@ -24,6 +25,12 @@ export type SurveyAnswersSnapshot = {
   toolId?: string;
   toolTitle: string;
   items: { id: number; text: string; reverse: boolean; value: number; label: string }[];
+  /**
+   * Part 3's self-reported stress factors (C2/C5) — context the patient chose
+   * to share. Absent on sessions from before this feature, so every reader
+   * must treat it as optional. Never read by the scoring code.
+   */
+  stressFactors?: StressFactorsSnapshot;
 };
 
 export interface AssessmentState {

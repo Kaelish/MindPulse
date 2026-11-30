@@ -65,6 +65,7 @@
 .survey-answers-toggle:hover { background: #edf2f9; }
 .survey-answers { grid-column: 1 / -1; display: grid; gap: 10px; margin-top: 4px; padding: 14px 16px; border: 1px solid #e7edf4; border-radius: 10px; background: #f8fafc; }
 .survey-answers h3 { margin: 0; color: #202938; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+.survey-factors { display: grid; gap: 6px; }
 .survey-answers ol { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .survey-answer-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; color: #374151; font-size: 0.76rem; line-height: 1.5; }
 .survey-answer-row + .survey-answer-row { padding-top: 8px; border-top: 1px solid #eef2f7; }

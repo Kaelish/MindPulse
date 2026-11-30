@@ -38,6 +38,23 @@ export interface LikertOption {
   label: string;
 }
 
+/**
+ * Labels for the eight self-reported stress-factor categories (C2). A named
+ * type alias — not an inline shape — so the ids can be looked up by string at
+ * runtime (a category id from a stored session) without an index-signature
+ * error. Keys are the persisted ids in src/services/stressFactors.ts.
+ */
+export type StressFactorOptionLabels = {
+  academics: string;
+  living_costs: string;
+  school_work_expenses: string;
+  workload: string;
+  time_scheduling: string;
+  sleep_health: string;
+  commute: string;
+  social_support: string;
+};
+
 export interface Translations {
   common: {
     back: string;
@@ -89,8 +106,24 @@ export interface Translations {
       gridDevice: string;
       gridEnergy: string;
     };
+    /**
+     * Part 3 — the self-reported stress-factor multi-select (C2). The patient
+     * picks from research-informed categories; nothing here feeds the score.
+     */
+    factors: {
+      pill: string;
+      question: string;
+      /** Reassurance line: self-report only, never part of the calculation. */
+      note: string;
+      other: string;
+      otherPlaceholder: string;
+      preferNotToSay: string;
+      options: StressFactorOptionLabels;
+    };
     footer: {
       continueToPart2: string;
+      /** Part 2's last question now leads into Part 3 instead of finishing. */
+      continueToPart3: string;
       completeSurvey: string;
     };
   };
@@ -332,6 +365,15 @@ export interface Translations {
     fusionFace: string;
     fusionHeartRate: string;
     fusionReaction: string;
+    /**
+     * Self-reported stress factors card (C5) — the patient's own selections,
+     * worded so it can never be mistaken for a calculated/detected result.
+     */
+    stressFactors: {
+      title: string;
+      note: string;
+      declined: string;
+    };
     advisoryLowTitle: string;
     advisoryLowBody: string;
     advisoryElevatedTitle: string;

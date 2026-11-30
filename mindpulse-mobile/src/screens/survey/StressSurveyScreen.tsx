@@ -1,11 +1,18 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors } from '../../theme/colors';
 import { Typography, Radius, Spacing } from '../../theme/typography';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { loadAssessmentState, saveAssessmentState } from '../assessment/StressAssessmentHubScreen';
 import { AssessmentTool } from '../../services/assessmentTools';
+import {
+  buildStressFactors,
+  DECLINE_FACTOR_ID,
+  MAX_OTHER_TEXT_LENGTH,
+  OTHER_FACTOR_ID,
+  STRESS_FACTOR_IDS,
+} from '../../services/stressFactors';
 import { registerThemeStyles, tone, toneBg } from '../../theme/theme';
 import { useTranslation } from '../../i18n/language';
 import { part1Display, part2Display, likertDisplay } from '../../i18n/translations';
@@ -26,9 +33,16 @@ const PSS_REVERSE_IDS = new Set([4, 5, 7, 8]);
 
 export const StressSurveyScreen = ({ onBack, tool }: { onBack: () => void; tool?: AssessmentTool }) => {
   const { lang, t } = useTranslation();
-  const [phase, setPhase] = useState<'part1' | 'interstitial' | 'part2'>('part1');
+  const [phase, setPhase] = useState<'part1' | 'interstitial' | 'part2' | 'part3'>('part1');
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, number>>({});
+
+  // Part 3 — self-reported stress factors (C2): the ids the patient picked,
+  // the optional "Other" note, and the exclusive "Prefer not to say" flag.
+  // None of it is read by the scoring code — see services/stressFactors.ts.
+  const [factorSel, setFactorSel] = useState<string[]>([]);
+  const [otherText, setOtherText] = useState('');
+  const [factorDeclined, setFactorDeclined] = useState(false);
 
   const isPart1 = phase === 'part1';
   const isPart2 = phase === 'part2';
@@ -83,74 +97,108 @@ export const StressSurveyScreen = ({ onBack, tool }: { onBack: () => void; tool?
     ? likertOptionsSecondary
     : ((currentQuestionSecondary as LifestyleQuestion)?.options ?? []).map((label, value) => ({ value, label }));
 
-  const handleNext = async () => {
+  const handleNext = () => {
     if (questionIndex < currentQuestions.length - 1) {
       setCurrentIndex(currentIndex + 1);
-    } else {
-      if (isPart1) {
-        setPhase('interstitial');
-      } else if (isPart2) {
-        // Finished survey completely
-        const state = await loadAssessmentState();
-        state.survey = 'completed';
-        // The face scan stays optional: heart rate unlocks right after the
-        // survey so the user can continue without facial analysis.
-        if (state.faceScan === 'locked') state.faceScan = 'unlocked';
-        if (state.heartRate === 'locked') state.heartRate = 'unlocked';
-
-        // Score 0-100 (higher = more stress): PSS-10 with reverse-keyed items
-        // (4,5,7,8) on a 0-40 scale + Part 2 on a 0-24 scale → max 64.
-        // Computed from the English arrays regardless of what is on screen.
-        const pssSum = pssQuestionsEn.reduce((sum, q) => {
-          const raw = answers[q.id] ?? 0;
-          return sum + (PSS_REVERSE_IDS.has(q.id) ? 4 - raw : raw);
-        }, 0);
-        const part2Sum = lifestyleQuestionsEn.reduce((sum, q) => sum + (answers[q.id] ?? 0), 0);
-        const maxPossible = pssQuestionsEn.length * 4 + lifestyleQuestionsEn.length * 3;
-        const scaledScore = Math.round(((pssSum + part2Sum) / maxPossible) * 100);
-
-        state.surveyScore = scaledScore;
-
-        // Carry every answered item with the run so the final save stores the
-        // same {toolId, toolTitle, items} snapshot the standalone tools write.
-        // All 18 items travel: the 10 PSS-10 items + the 8 physiological
-        // indicators the doctor reviewed — nothing answered is dropped.
-        const snapshotItems = [
-          ...pssQuestionsEn.map((question) => {
-            const value = answers[question.id] ?? 0;
-            const option = likertOptionsEn.find((candidate) => candidate.value === value);
-            return {
-              id: question.id,
-              text: question.text,
-              reverse: PSS_REVERSE_IDS.has(question.id),
-              value,
-              label: option?.label ?? String(value),
-            };
-          }),
-          ...lifestyleQuestionsEn.map((question) => {
-            const value = answers[question.id] ?? 0;
-            // Direct index lookup — the previous findIndex dance evaluated
-            // `undefined !== -1` and then indexed into `options` anyway, which
-            // crashed on a locale that ships a question without options.
-            return {
-              id: question.id,
-              text: question.text,
-              reverse: false,
-              value,
-              label: question.options?.[value] ?? String(value),
-            };
-          }),
-        ];
-        state.surveyAnswersSnapshot = {
-          ...(tool?.id ? { toolId: tool.id } : {}),
-          toolTitle: tool?.title ?? 'PSS-10 Stress Assessment',
-          items: snapshotItems,
-        };
-
-        await saveAssessmentState(state);
-        onBack();
-      }
+    } else if (isPart1) {
+      setPhase('interstitial');
+    } else if (isPart2) {
+      // Finished Part 2 — the survey now flows into the self-reported
+      // stress-factor step (Part 3) before it completes.
+      setPhase('part3');
+      setCurrentIndex(0);
     }
+  };
+
+  /**
+   * Part 3 Finish — the survey's completion point. The score math and the
+   * snapshot items are exactly what Part 2 used to write here; Part 3 only
+   * adds the self-reported `stressFactors` sibling key, which no formula,
+   * band threshold or model ever reads (C2/C5 are context only).
+   */
+  const handleFinish = async () => {
+    const state = await loadAssessmentState();
+    state.survey = 'completed';
+    // The face scan stays optional: heart rate unlocks right after the
+    // survey so the user can continue without facial analysis.
+    if (state.faceScan === 'locked') state.faceScan = 'unlocked';
+    if (state.heartRate === 'locked') state.heartRate = 'unlocked';
+
+    // Score 0-100 (higher = more stress): PSS-10 with reverse-keyed items
+    // (4,5,7,8) on a 0-40 scale + Part 2 on a 0-24 scale → max 64.
+    // Computed from the English arrays regardless of what is on screen.
+    const pssSum = pssQuestionsEn.reduce((sum, q) => {
+      const raw = answers[q.id] ?? 0;
+      return sum + (PSS_REVERSE_IDS.has(q.id) ? 4 - raw : raw);
+    }, 0);
+    const part2Sum = lifestyleQuestionsEn.reduce((sum, q) => sum + (answers[q.id] ?? 0), 0);
+    const maxPossible = pssQuestionsEn.length * 4 + lifestyleQuestionsEn.length * 3;
+    const scaledScore = Math.round(((pssSum + part2Sum) / maxPossible) * 100);
+
+    state.surveyScore = scaledScore;
+
+    // Carry every answered item with the run so the final save stores the
+    // same {toolId, toolTitle, items} snapshot the standalone tools write.
+    // All 18 items travel: the 10 PSS-10 items + the 8 physiological
+    // indicators the doctor reviewed — nothing answered is dropped.
+    const snapshotItems = [
+      ...pssQuestionsEn.map((question) => {
+        const value = answers[question.id] ?? 0;
+        const option = likertOptionsEn.find((candidate) => candidate.value === value);
+        return {
+          id: question.id,
+          text: question.text,
+          reverse: PSS_REVERSE_IDS.has(question.id),
+          value,
+          label: option?.label ?? String(value),
+        };
+      }),
+      ...lifestyleQuestionsEn.map((question) => {
+        const value = answers[question.id] ?? 0;
+        // Direct index lookup — the previous findIndex dance evaluated
+        // `undefined !== -1` and then indexed into `options` anyway, which
+        // crashed on a locale that ships a question without options.
+        return {
+          id: question.id,
+          text: question.text,
+          reverse: false,
+          value,
+          label: question.options?.[value] ?? String(value),
+        };
+      }),
+    ];
+
+    // Self-reported factors ride along as a sibling key (null when the
+    // patient selected nothing), so legacy readers simply skip the section.
+    const stressFactors = buildStressFactors(factorSel, otherText, factorDeclined);
+    state.surveyAnswersSnapshot = {
+      ...(tool?.id ? { toolId: tool.id } : {}),
+      toolTitle: tool?.title ?? 'PSS-10 Stress Assessment',
+      items: snapshotItems,
+      ...(stressFactors ? { stressFactors } : {}),
+    };
+
+    await saveAssessmentState(state);
+    onBack();
+  };
+
+  /** Part 3 Back → the last Part 2 question, every answer preserved. */
+  const handleFactorsBack = () => {
+    setPhase('part2');
+    setCurrentIndex(lifestyleQuestions.length - 1);
+  };
+
+  /** Multi-select toggle; "Prefer not to say" is mutually exclusive. */
+  const toggleFactor = (id: string) => {
+    if (id === DECLINE_FACTOR_ID) {
+      setFactorDeclined(true);
+      setFactorSel([]);
+      return;
+    }
+    setFactorDeclined(false);
+    setFactorSel((current) =>
+      current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
+    );
   };
 
   /**
@@ -216,6 +264,133 @@ export const StressSurveyScreen = ({ onBack, tool }: { onBack: () => void; tool?
           </TouchableOpacity>
           <TouchableOpacity style={styles.interstitialStartBtn} onPress={() => { setPhase('part2'); setCurrentIndex(0); }}>
             <Text style={styles.interstitialStartText}>{start}</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  /**
+   * Part 3 — the self-reported stress-factor multi-select (C2). Its own
+   * branch, like the interstitial, because it is one screen rather than a
+   * question in the single-answer flow. Nothing rendered here is read by the
+   * scoring code: selections travel only inside survey_answers.stressFactors.
+   */
+  if (phase === 'part3') {
+    const factors = t.survey.factors;
+    const factorsSecondary = secondaryDict.survey.factors;
+    const factorTheme = {
+      color: '#558E4C',
+      bg: '#E8F5E9',
+      selectedBg: '#F1F8E9',
+      selectedBorder: '#558E4C',
+    };
+    const canFinish = factorSel.length > 0 || factorDeclined;
+    const factorRows: { id: string; label: string; secondary: string }[] = [
+      ...STRESS_FACTOR_IDS.map((id) => ({
+        id,
+        label: factors.options[id],
+        secondary: factorsSecondary.options[id],
+      })),
+      { id: OTHER_FACTOR_ID, label: factors.other, secondary: factorsSecondary.other },
+      { id: DECLINE_FACTOR_ID, label: factors.preferNotToSay, secondary: factorsSecondary.preferNotToSay },
+    ];
+    const isSelected = (id: string): boolean =>
+      id === DECLINE_FACTOR_ID ? factorDeclined : factorSel.includes(id);
+
+    return (
+      <SafeAreaView style={styles.root}>
+        {/* Header — same shape as the question screens. Back lands on the
+            last Part 2 question with every answer still in `answers`. */}
+        <View style={styles.header}>
+          <TouchableOpacity style={styles.headerBtn} onPress={handleFactorsBack}>
+            <Ionicons name="chevron-back" size={24} color={factorTheme.color} />
+            <Text style={[styles.headerBtnText, { color: factorTheme.color }]}>{t.common.back}</Text>
+          </TouchableOpacity>
+
+          <View style={[styles.headerPill, { backgroundColor: factorTheme.bg }]}>
+            <Text style={[styles.headerPillText, { color: factorTheme.color }]}>
+              {t.survey.partLabel} 3 • 1/1
+            </Text>
+          </View>
+
+          <TouchableOpacity style={styles.headerBtn} onPress={onBack}>
+            <Text style={styles.headerExitText}>{t.common.exit}</Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.progressTrack}>
+          <View style={[styles.progressFill, { width: '100%', backgroundColor: factorTheme.color }]} />
+        </View>
+
+        <ScrollView contentContainerStyle={styles.scrollContent}>
+          <View style={[styles.questionPill, { backgroundColor: factorTheme.bg }]}>
+            <Text style={[styles.questionPillText, { color: factorTheme.color }]}>{factors.pill}</Text>
+          </View>
+
+          {/* Question — primary language with the other one beneath, exactly
+              like Parts 1 and 2, and worded as self-report, never detection. */}
+          <Text style={styles.questionText}>{factors.question}</Text>
+          <Text style={styles.questionTextSecondary}>{factorsSecondary.question}</Text>
+          <Text style={styles.questionSubText}>{factors.note}</Text>
+          <Text style={styles.questionSubTextSecondary}>{factorsSecondary.note}</Text>
+
+          <View style={styles.optionsContainer}>
+            {factorRows.map((row, index) => {
+              const selected = isSelected(row.id);
+              return (
+                <TouchableOpacity
+                  key={row.id}
+                  style={[
+                    styles.optionCard,
+                    selected && { backgroundColor: factorTheme.selectedBg, borderColor: factorTheme.selectedBorder },
+                  ]}
+                  activeOpacity={0.7}
+                  onPress={() => toggleFactor(row.id)}
+                >
+                  <View style={[styles.optionIcon, selected && { backgroundColor: factorTheme.selectedBorder }]}>
+                    {selected ? (
+                      <Text style={styles.optionIconCheck}>✓</Text>
+                    ) : (
+                      <Text style={styles.optionIconText}>{index}</Text>
+                    )}
+                  </View>
+                  <View style={styles.optionLabelStack}>
+                    <Text style={[styles.optionLabel, selected && { color: factorTheme.color }]}>
+                      {row.label}
+                    </Text>
+                    <Text style={styles.optionLabelSecondary}>{row.secondary}</Text>
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          {/* Optional free text behind "Other" — capped at 120 chars. */}
+          {factorSel.includes(OTHER_FACTOR_ID) && (
+            <TextInput
+              style={styles.otherInput}
+              value={otherText}
+              onChangeText={setOtherText}
+              placeholder={factors.otherPlaceholder}
+              placeholderTextColor={Colors.textHint}
+              maxLength={MAX_OTHER_TEXT_LENGTH}
+              autoCapitalize="sentences"
+              returnKeyType="done"
+            />
+          )}
+        </ScrollView>
+
+        <View style={styles.footer}>
+          <TouchableOpacity
+            style={[styles.nextBtn, canFinish && { backgroundColor: factorTheme.color }]}
+            disabled={!canFinish}
+            onPress={handleFinish}
+          >
+            <Text style={[styles.nextBtnText, canFinish && styles.nextBtnTextActive]}>
+              {t.survey.footer.completeSurvey}
+            </Text>
+            {canFinish && <Ionicons name="chevron-forward" size={20} color={Colors.white} />}
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -320,7 +495,7 @@ export const StressSurveyScreen = ({ onBack, tool }: { onBack: () => void; tool?
           onPress={handleNext}
         >
           <Text style={[styles.nextBtnText, canProceed && styles.nextBtnTextActive]}>
-            {questionIndex === currentQuestions.length - 1 ? (isPart1 ? t.survey.footer.continueToPart2 : t.survey.footer.completeSurvey) : t.common.nextQuestion}
+            {questionIndex === currentQuestions.length - 1 ? (isPart1 ? t.survey.footer.continueToPart2 : t.survey.footer.continueToPart3) : t.common.nextQuestion}
           </Text>
           {canProceed && <Ionicons name="chevron-forward" size={20} color={Colors.white} />}
         </TouchableOpacity>
@@ -421,6 +596,12 @@ const makeStyles = () => StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
   },
+  /** Part 3 selection marker — a plain glyph so tests can read it too. */
+  optionIconCheck: {
+    color: Colors.white,
+    fontSize: 14,
+    fontWeight: '800',
+  },
   optionLabelStack: {
     flexDirection: 'column',
     alignItems: 'flex-start',
@@ -437,6 +618,19 @@ const makeStyles = () => StyleSheet.create({
     fontSize: 12,
     marginTop: 6,
     lineHeight: 16,
+  },
+
+  /** Part 3 — optional free text behind the "Other" choice (max 120 chars). */
+  otherInput: {
+    marginTop: 12,
+    borderWidth: 1,
+    borderColor: toneBg('#D8E6D2'),
+    backgroundColor: toneBg(Colors.white),
+    borderRadius: Radius.md,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    fontSize: 15,
+    color: Colors.textPrimary,
   },
 
   footer: {
