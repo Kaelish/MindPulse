@@ -28,6 +28,11 @@ import { JournalModal } from '../../components/JournalModal';
 import { PauseTimerModal } from '../../components/PauseTimerModal';
 import { registerThemeStyles, tone, toneBg } from '../../theme/theme';
 import { useTranslation } from '../../i18n/language';
+import {
+  DEFAULT_LAUNCHER_ORDER,
+  fetchStressReliefPreferences,
+  orderLauncherActions,
+} from '../../services/stressReliefPreferences';
 
 interface Props {
   onBack: () => void;
@@ -37,8 +42,12 @@ interface Props {
 
 type ResultBand = 'low' | 'moderate' | 'high';
 
-/** Fixed launcher order so the buttons never reshuffle between bands. */
-const LAUNCHER_ORDER: ToolAction[] = ['breathe', 'music', 'exercise', 'journal', 'pause'];
+/**
+ * Fixed launcher order so the buttons never reshuffle between bands. Shared
+ * with services/stressReliefPreferences (C4) so the "no preferences saved"
+ * fallback is defined exactly once; the value is unchanged.
+ */
+const LAUNCHER_ORDER: readonly ToolAction[] = DEFAULT_LAUNCHER_ORDER;
 
 /** Presentation for each tool. The tip bank decides *which* show up.
  * Labels/meta/cta are filled in from translations inside the component. */
@@ -90,6 +99,15 @@ export const AssessmentResultScreen: React.FC<Props> = ({ onBack, onBookSession 
   const [panel, setPanel] = useState<PanelDoctor[]>([]);
   const [panelLoading, setPanelLoading] = useState(false);
 
+  /**
+   * C4 — the patient's declared hobbies/interests (profiles.
+   * stress_relief_preferences). Null until the single read on mount resolves;
+   * the render gate below waits for it so the card order is never computed
+   * from data we have not actually loaded. The fetch never rejects — any
+   * failure lands as `[]` → the original default order.
+   */
+  const [reliefPrefs, setReliefPrefs] = useState<string[] | null>(null);
+
   // Scroll plumbing for Get Help: the resource block's offset inside the content.
   const scrollRef = useRef<React.ElementRef<typeof ScrollView>>(null);
   const helpSectionY = useRef<number | null>(null);
@@ -131,6 +149,18 @@ export const AssessmentResultScreen: React.FC<Props> = ({ onBack, onBookSession 
     };
   }, []);
 
+  // One read per mount (never per card, never during render), so a preference
+  // change saved in Health Setup is picked up the next time results open.
+  useEffect(() => {
+    let alive = true;
+    fetchStressReliefPreferences().then((prefs) => {
+      if (alive) setReliefPrefs(prefs);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   useEffect(() => {
     loadAssessmentState().then((loadedState) => {
       setStateData(loadedState);
@@ -152,7 +182,7 @@ export const AssessmentResultScreen: React.FC<Props> = ({ onBack, onBookSession 
     }).catch(() => {});
   }, []);
 
-  if (!stateData) {
+  if (!stateData || reliefPrefs === null) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
         <ActivityIndicator size="large" color={tone('#6B79F2')} />
@@ -217,7 +247,14 @@ export const AssessmentResultScreen: React.FC<Props> = ({ onBack, onBookSession 
   const toolTips = actionableTipsFor(band).filter(
     (tip): tip is ToolTip => isToolAction(tip.action),
   );
-  const launcherActions = LAUNCHER_ORDER.filter((a) => toolTips.some((t) => t.action === a));
+  // C4 — reorder ONLY what is already eligible for this band: the tip bank
+  // decides which cards exist (unchanged), preferences merely decide their
+  // order — saved picks first, in pick order, then the default order above.
+  // Empty/absent/invalid preferences leave this exactly as it was before C4.
+  const launcherActions = orderLauncherActions(
+    LAUNCHER_ORDER.filter((a) => toolTips.some((t) => t.action === a)),
+    reliefPrefs,
+  );
   const exerciseTips = toolTips.filter((t) => t.action === 'exercise');
   const firstExercise = exerciseTips[0]?.toolId
     ? exerciseById(exerciseTips[0].toolId)

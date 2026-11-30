@@ -644,4 +644,28 @@ export const ceb: Translations = {
     descCebuano: 'Binisayang Cebuano',
     languageNote: 'Gigamit sa pagsusi sa stress. Naisave sa device kini.',
   },
+
+  // C4 — opsyonal nga pangutana bahin sa mga hobby o interes; han-ay lang sa
+  // Bridge to Support ang ilang usbon, dili walay card nga mawala.
+  healthSetup: {
+    relax: {
+      title: 'Unsa ang imong mga hobby o interes?',
+      instruction: 'Piliang tanan nga naaangkon. Ang imong mga interes makatabang sa pag-personalize sa pipila ka mga mungkahi nga makita nimo sa MindPulse.',
+      optional: '(opsyonal)',
+      options: {
+        music: 'Musika',
+        exercise: 'Mga isport ug pisikal nga kalihokan',
+        journal: 'Pagsulat ug pag-journal',
+        breathe: 'Pagpamalandong',
+        pause: 'Mga kalihokan nga dili-gamit ang screen',
+      },
+      descs: {
+        music: 'Pagpaminaw, pagkanta, o pagtugtog sa mga instrumento.',
+        exercise: 'Mga isport, ehersisyo, pagsayaw, ug paglihok.',
+        journal: 'Malumhanong pagsulat, pag-journal, ug paghimoag mga nota.',
+        breathe: 'Pagmeditate ug uban nga hilum nga buhat.',
+        pause: 'Pagbasa, arts and crafts, pagpananom sa tanaman, ug mga kalihokan sa gawas.',
+      },
+    },
+  },
 };

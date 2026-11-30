@@ -55,6 +55,19 @@ export type StressFactorOptionLabels = {
   social_support: string;
 };
 
+/**
+ * Labels for the optional hobbies/interests question (C4). Keys are the
+ * persisted ids in src/services/stressReliefPreferences.ts — never
+ * translated values — so a locale switch can never corrupt the saved order.
+ */
+export type StressReliefPreferenceLabels = {
+  music: string;
+  breathe: string;
+  exercise: string;
+  journal: string;
+  pause: string;
+};
+
 export interface Translations {
   common: {
     back: string;
@@ -651,5 +664,27 @@ export interface Translations {
     descFilipino: string;
     descCebuano: string;
     languageNote: string;
+  };
+
+  /**
+   * Health Background wizard (HealthSetupScreen) — only the copy this feature
+   * localizes. The rest of that screen still carries its original hardcoded
+   * English (untouched to keep this change scoped to C4).
+   *
+   * `relax` is the optional multi-select hobbies/interests question (C4):
+   * framed as a normal profile question — no stress wording — while the
+   * selection ORDER it collects remains the preference order.
+   */
+  healthSetup: {
+    relax: {
+      title: string;
+      /** Supporting line; frames the picks as personalization, not triage. */
+      instruction: string;
+      optional: string;
+      /** One display label per persisted preference id. */
+      options: StressReliefPreferenceLabels;
+      /** One supporting description per persisted preference id. */
+      descs: StressReliefPreferenceLabels;
+    };
   };
 }

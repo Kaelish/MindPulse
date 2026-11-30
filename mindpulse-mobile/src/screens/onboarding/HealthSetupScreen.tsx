@@ -13,6 +13,13 @@ import { Radius, Spacing, Typography } from '../../theme/typography';
 import { Ionicons } from '@expo/vector-icons';
 import { YEAR_LEVEL_OPTIONS } from '../../constants/academicOptions';
 import { supabase } from '../../supabase/client';
+import { useTranslation } from '../../i18n/language';
+import {
+  STRESS_RELIEF_PREFERENCE_IDS,
+  StressReliefPreferenceId,
+  sanitizeStressReliefPreferences,
+  togglePreference,
+} from '../../services/stressReliefPreferences';
 
 interface HealthSetupScreenProps {
   userName?: string;
@@ -178,8 +185,11 @@ const Step1 = ({ year, setYear, program, setProgram, living, setLiving, onContin
 const Step2 = ({ 
   mentalChecked, physicalChecked, lifestyleChecked, noneApply, 
   toggleMental, togglePhysical, toggleLifestyle, toggleNone, 
+  reliefPrefs, toggleRelief, t,
   onBack, onContinue 
 }: any) => {
+  // C4: intentionally NOT part of isValid — the hobbies/interests question is
+  // optional and must never block Continue or onboarding completion.
   const isValid = noneApply || mentalChecked.length > 0 || physicalChecked.length > 0 || lifestyleChecked.length > 0;
   return (
     <ScrollView style={styles.stepScroll} contentContainerStyle={styles.stepContent} showsVerticalScrollIndicator={false}>
@@ -218,6 +228,48 @@ const Step2 = ({
       {/* The "None of the above" checkbox makes this section optional. At least one of the three
           condition categories (Mental Health, Physical Health, Lifestyle) must be selected, OR the user
           can simply check "None of the above" to skip the health conditions entirely. */}
+
+      {/* C4 — optional profile question about hobbies/interests. The number
+          badge shows the pick ORDER, which becomes the Bridge to Support card
+          order. Tapping a picked activity deselects it; re-picking appends it
+          to the end. Sits below the "None of the above" line so that
+          checkbox still reads as belonging to the three condition cards
+          above it. */}
+      <View style={[styles.categoryCard, { borderColor: toneBg('#27AE60') }]}>
+        <View style={[styles.categoryHeader, { backgroundColor: toneBg('#E6F8ED') }]}>
+          <View style={[styles.categoryIconWrap, { backgroundColor: '#27AE60' }]}>
+            <Ionicons name="sparkles-outline" size={18} color={Colors.white} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.categoryTitle, { color: Colors.textPrimary }]}>
+              {t.healthSetup.relax.title}{' '}
+              <Text style={styles.optional}>{t.healthSetup.relax.optional}</Text>
+            </Text>
+            <Text style={styles.categorySub}>{t.healthSetup.relax.instruction}</Text>
+          </View>
+        </View>
+        <View style={styles.categoryBody}>
+          {STRESS_RELIEF_PREFERENCE_IDS.map((id) => {
+            const position = reliefPrefs.indexOf(id);
+            const checked = position >= 0;
+            return (
+              <Pressable key={id} onPress={() => toggleRelief(id)} style={styles.checkRow}>
+                <View style={[styles.checkBox, checked && { backgroundColor: '#27AE60', borderColor: '#27AE60' }]}>
+                  {/* The pick order (1-based), shown in place of the tick. */}
+                  {checked && <Text style={styles.checkMark}>{position + 1}</Text>}
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.checkOptionLabel, checked && { fontWeight: '700' }]}>
+                    {t.healthSetup.relax.options[id]}
+                  </Text>
+                  <Text style={styles.checkDesc}>{t.healthSetup.relax.descs[id]}</Text>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
       <View style={styles.navRow}>
         <Pressable onPress={onBack} style={styles.backBtn}><Text style={styles.backBtnText}>← Back</Text></Pressable>
         <Pressable onPress={onContinue} disabled={!isValid} style={[styles.continueBtn, styles.continueBtnActive, styles.continueBtnSmall, !isValid && { opacity: 0.5 }]}>
@@ -295,6 +347,7 @@ import { registerThemeStyles, tone, toneBg, toneBtn } from '../../theme/theme';
 
 /* ─────────── Main Screen ─────────── */
 export const HealthSetupScreen: React.FC<HealthSetupScreenProps> = ({ userName = 'friend', onContinue, onBack }) => {
+  const { t } = useTranslation();
   const [step, setStep] = useState(1);
   const [year, setYear] = useState('');
   const [program, setProgram] = useState('');
@@ -303,6 +356,8 @@ export const HealthSetupScreen: React.FC<HealthSetupScreenProps> = ({ userName =
   const [physicalChecked, setPhysicalChecked] = useState<string[]>([]);
   const [lifestyleChecked, setLifestyleChecked] = useState<string[]>([]);
   const [noneApply, setNoneApply] = useState(false);
+  // C4 — ordered hobby/interest ids; [] = keep the default order.
+  const [reliefPrefs, setReliefPrefs] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
 
   /**
@@ -317,7 +372,7 @@ export const HealthSetupScreen: React.FC<HealthSetupScreenProps> = ({ userName =
         if (!user) return;
         const { data } = await supabase
           .from('profiles')
-          .select('year_level, program, living_situation, mental_conditions, physical_conditions, lifestyle_habits, none_apply')
+          .select('year_level, program, living_situation, mental_conditions, physical_conditions, lifestyle_habits, none_apply, stress_relief_preferences')
           .eq('id', user.id)
           .maybeSingle();
         if (!active || !data) return;
@@ -328,6 +383,8 @@ export const HealthSetupScreen: React.FC<HealthSetupScreenProps> = ({ userName =
         setPhysicalChecked(Array.isArray(data.physical_conditions) ? data.physical_conditions : []);
         setLifestyleChecked(Array.isArray(data.lifestyle_habits) ? data.lifestyle_habits : []);
         setNoneApply(Boolean(data.none_apply));
+        // Returning patients pick up the same preference order they saved.
+        setReliefPrefs(sanitizeStressReliefPreferences(data.stress_relief_preferences));
       } catch {
         // Leave every field at its default rather than inventing values.
       }
@@ -390,6 +447,16 @@ export const HealthSetupScreen: React.FC<HealthSetupScreenProps> = ({ userName =
     });
   };
 
+  /**
+   * C4 — selection order IS the preference order: each new pick is appended,
+   * a second tap removes it, and re-picking a removed activity re-appends it
+   * (so it moves to the end). Deliberately does not touch `noneApply` — that
+   * flag belongs to the health conditions only.
+   */
+  const toggleRelief = (id: StressReliefPreferenceId) => {
+    setReliefPrefs((prev) => togglePreference(prev, id));
+  };
+
   const handleSaveToSupabase = async () => {
     setLoading(true);
     try {
@@ -408,6 +475,10 @@ export const HealthSetupScreen: React.FC<HealthSetupScreenProps> = ({ userName =
         physical_conditions: physicalChecked,
         lifestyle_habits: lifestyleChecked,
         none_apply: noneApply,
+        // C4: sanitized ids only — duplicates, junk and unknown ids are
+        // dropped before they ever reach the column. Written alongside the
+        // other fields so one save keeps the whole profile consistent.
+        stress_relief_preferences: sanitizeStressReliefPreferences(reliefPrefs),
         onboarding_complete: true,
       }, { onConflict: 'id' });
 
@@ -447,7 +518,7 @@ export const HealthSetupScreen: React.FC<HealthSetupScreenProps> = ({ userName =
       </View>
 
       {step === 1 && <Step1 year={year} setYear={setYear} program={program} setProgram={setProgram} living={living} setLiving={setLiving} onContinue={() => setStep(2)} />}
-      {step === 2 && <Step2 mentalChecked={mentalChecked} physicalChecked={physicalChecked} lifestyleChecked={lifestyleChecked} noneApply={noneApply} toggleMental={(v: string) => toggle(mentalChecked, setMentalChecked, v)} togglePhysical={(v: string) => toggle(physicalChecked, setPhysicalChecked, v)} toggleLifestyle={(v: string) => toggle(lifestyleChecked, setLifestyleChecked, v)} toggleNone={toggleNone} onBack={() => setStep(1)} onContinue={() => setStep(3)} />}
+      {step === 2 && <Step2 mentalChecked={mentalChecked} physicalChecked={physicalChecked} lifestyleChecked={lifestyleChecked} noneApply={noneApply} toggleMental={(v: string) => toggle(mentalChecked, setMentalChecked, v)} togglePhysical={(v: string) => toggle(physicalChecked, setPhysicalChecked, v)} toggleLifestyle={(v: string) => toggle(lifestyleChecked, setLifestyleChecked, v)} toggleNone={toggleNone} reliefPrefs={reliefPrefs} toggleRelief={toggleRelief} t={t} onBack={() => setStep(1)} onContinue={() => setStep(3)} />}
       {step === 3 && <Step3 userName={userName} year={year} program={program} living={living} mentalChecked={mentalChecked} physicalChecked={physicalChecked} lifestyleChecked={lifestyleChecked} noneApply={noneApply} onEdit={() => setStep(2)} onSave={handleSaveToSupabase} loading={loading} />}
     </SafeAreaView>
   );
@@ -528,6 +599,9 @@ const makeStyles = () => StyleSheet.create({
   checkBox: { width: 20, height: 20, borderRadius: 6, borderWidth: 2, borderColor: toneBg('#D1D5DB'), backgroundColor: Colors.surface, alignItems: 'center', justifyContent: 'center' },
   checkMark: { color: Colors.white, fontSize: 11, fontWeight: '800' },
   checkLabel: { flex: 1, color: Colors.textPrimary, fontSize: 13, lineHeight: 18 },
+  /* Hobbies/interests rows (C4): label over a supporting description. */
+  checkOptionLabel: { color: Colors.textPrimary, fontSize: 13, lineHeight: 18 },
+  checkDesc: { color: Colors.textSecondary, fontSize: 11, lineHeight: 15, marginTop: 2 },
 
   noneBox: { flexDirection: 'row', alignItems: 'center', height: 56, borderColor: toneBg('#E2E8F0'), borderWidth: 1, borderRadius: 16, paddingHorizontal: 16, backgroundColor: Colors.surface, gap: 12, marginBottom: 12 },
   noneBoxActive: { borderColor: toneBg('#27AE60'), backgroundColor: toneBg('#F0F8F0') },

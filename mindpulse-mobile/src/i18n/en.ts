@@ -663,4 +663,29 @@ export const en: Translations = {
     descCebuano: 'Binisayang Cebuano',
     languageNote: 'Applies to the stress assessment. Saved on this device.',
   },
+
+  // C4 — optional profile question about hobbies/interests; the picks only
+  // REORDER the existing Bridge to Support cards (first pick shows first),
+  // never hide one.
+  healthSetup: {
+    relax: {
+      title: 'What are some of your hobbies or interests?',
+      instruction: 'Select all that apply. Your interests help us personalize some of the suggestions you see in MindPulse.',
+      optional: '(optional)',
+      options: {
+        music: 'Music',
+        exercise: 'Sports & Physical Activities',
+        journal: 'Writing & Journaling',
+        breathe: 'Mindfulness',
+        pause: 'Screen-free Activities',
+      },
+      descs: {
+        music: 'Listening, singing, or playing instruments.',
+        exercise: 'Sports, exercise, dancing, and movement.',
+        journal: 'Creative writing, journaling, and keeping notes.',
+        breathe: 'Meditation and other quiet practices.',
+        pause: 'Reading, arts and crafts, gardening, and outdoor activities.',
+      },
+    },
+  },
 };

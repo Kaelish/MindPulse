@@ -644,4 +644,28 @@ export const fil: Translations = {
     descCebuano: 'Binisayang Cebuano',
     languageNote: 'Inilapat sa pagsusuri sa stress. Nai-save sa device na ito.',
   },
+
+  // C4 — opsyonal na tanong tungkol sa mga hobby o interes; pagkakasunod-sunod
+  // lang ang binabago nila sa Bridge to Support, hindi nawawalan ng card.
+  healthSetup: {
+    relax: {
+      title: 'Ano ang ilan sa iyong mga hobby o interes?',
+      instruction: 'Piliin ang lahat ng naaangkop. Ang iyong mga interes ay tumutulong sa amin na i-personalize ang ilan sa mga mungkahi na nakikita mo sa MindPulse.',
+      optional: '(opsyonal)',
+      options: {
+        music: 'Musika',
+        exercise: 'Mga isports at pisikal na aktibidad',
+        journal: 'Pagsulat at pag-journal',
+        breathe: 'Pagsasaisip',
+        pause: 'Mga gawain nang walang screen',
+      },
+      descs: {
+        music: 'Pakikinig, pagkanta, o pagpapatugtog ng mga instrumento.',
+        exercise: 'Mga isports, ehersisyo, pagsayaw, at paggalaw.',
+        journal: 'Malikhaing pagsulat, pag-journal, at paggawa ng mga tala.',
+        breathe: 'Meditasyon at iba pang tahimik na gawain.',
+        pause: 'Pagbabasa, arts and crafts, paghahardin, at mga gawain sa labas.',
+      },
+    },
+  },
 };

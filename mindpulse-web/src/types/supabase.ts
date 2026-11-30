@@ -20,6 +20,8 @@ export interface Profile {
   mental_conditions: string[];
   physical_conditions: string[];
   lifestyle_habits: string[];
+  /** Ordered stress-relief activity ids (C4); `'[]'` → default card order. */
+  stress_relief_preferences: string[];
   none_apply: boolean;
   onboarding_complete: boolean;
   created_at: string;
