@@ -522,6 +522,34 @@ export const ceb: Translations = {
     leaveWithoutSaving: 'Gawas nga wala naisave',
     errorTitle: 'Sayop',
     errorBody: 'Wala ma-save ang imong resulta. Sulay pag-usab.',
+    gentleReminder: {
+      title: 'Dili nimo kinahanglang atubangon ang tanan nga mag-inusara.',
+      message: 'Ang imong MindPulse assessment nagpakita og taas nga lebel sa stress. Kini dili usa ka diagnosis, apan mahimong maayong higayon kini aron mohunong ug maghunahuna sa pagpangayo og tabang.',
+      reminderLabel: 'Gamay nga pahinumdom',
+      reminderBody: 'Angay ka nga madunggan. Okay ra ang pagpangayo og tabang, ugigo na ang usa ka gamay nga lakang para sa karong adlawa.',
+      actions: {
+        consult: {
+          label: 'Tan-awa ang mga konsultasyon sa doktor',
+          sub: 'I-explore ang anaa nga mga opsyon para sa konsultasyon sa mga health professional.',
+        },
+        trust: {
+          label: 'Pagkontak sa tawo nga imong gakasaligan',
+          sub: 'Makatabang kini sa pagsugod sa usa ka panulti.',
+        },
+        later: 'Mamaya na',
+      },
+      closeA11y: 'Sirhan ang malumo nga pahinumdom',
+      messageSheet: {
+        title: 'Mensahe nga ikaw maoy mopadala',
+        intro: 'Suggestion lamang kini — ikaw ang mopili kung kinsa ang dawat niini ug ikaw usab ang mopadala. Walay awtomatikong pagpadala.',
+        suggested: 'Kumusta, medyo gidaghanon akong kasinian ug kabalaka niining milabay nga mga adlaw. Aduna ka bay oras para makigsulti? Sa akong hunahuna, kinahanglan nako og tawo nga maminaw nako.',
+        share: 'Ipaambit ang mensahe',
+        copy: 'Kopyaha ang mensahe',
+        copied: 'Gikopya na sa clipboard',
+        shareError: 'Dili magamit ang pagpaambit karon. Mahimo nimong kopyahin ang mensahe.',
+        close: 'Sirhan',
+      },
+    },
   },
 
   finalScore: {

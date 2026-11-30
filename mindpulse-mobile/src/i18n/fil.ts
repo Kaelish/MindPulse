@@ -522,6 +522,34 @@ export const fil: Translations = {
     leaveWithoutSaving: 'Umalis nang hindi nai-save',
     errorTitle: 'Error',
     errorBody: 'Hindi ma-save ang iyong resulta. Subukan muli.',
+    gentleReminder: {
+      title: 'Hindi mo kailangang harapin ang lahat nang mag-isa.',
+      message: 'Ang iyong MindPulse assessment ay nagpapahiwatig ng mataas na antas ng stress. Hindi ito isang diagnosis, ngunit maaaring magandang sandali ito para huminto at isaalang-alang ang paghingi ng tulong.',
+      reminderLabel: 'Maliit na paalala',
+      reminderBody: 'Karapat-dapat kang marinig. Okay lang na humingi ng tulong, at sapat na ang isang maliit na hakbang para sa araw na ito.',
+      actions: {
+        consult: {
+          label: 'Tingnan ang mga konsultasyon sa doktor',
+          sub: 'I-explore ang mga magagamit na opsyon para sa konsultasyon sa mga health professional.',
+        },
+        trust: {
+          label: 'Makipag-ugnayan sa taong pinagkakatiwalaan mo',
+          sub: 'Makatulong ito para makapagsimula ng usapan.',
+        },
+        later: 'Mamaya na',
+      },
+      closeA11y: 'Isara ang banayad na paalala',
+      messageSheet: {
+        title: 'Mensahe na maipapadala mo',
+        intro: 'Mungkahi lamang ito — ikaw ang pumipili kung kanino ito ipapadala at ikaw mismo ang magpapadala. Walang awtomatikong pagpapadala.',
+        suggested: 'Kamusta, medyo nakakaramdam ako ng labis na pagod at pag-aalala kamakailan. May oras ka ba para makapag-usap? Sa tingin ko kailangan ko ng taong makikinig sa akin.',
+        share: 'I-share ang mensahe',
+        copy: 'Kopyahin ang mensahe',
+        copied: 'Nakopya na sa clipboard',
+        shareError: 'Hindi available ang pag-share sa ngayon. Maaari mong kopyahin ang mensahe.',
+        close: 'Isara',
+      },
+    },
   },
 
   finalScore: {

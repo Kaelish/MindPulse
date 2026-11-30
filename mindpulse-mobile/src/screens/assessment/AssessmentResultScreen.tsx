@@ -26,6 +26,7 @@ import { CalmMusicModal } from '../../components/CalmMusicModal';
 import { GuidedExerciseModal } from '../../components/GuidedExerciseModal';
 import { JournalModal } from '../../components/JournalModal';
 import { PauseTimerModal } from '../../components/PauseTimerModal';
+import { GentleReminderModal } from '../../components/GentleReminderModal';
 import { registerThemeStyles, tone, toneBg } from '../../theme/theme';
 import { useTranslation } from '../../i18n/language';
 import {
@@ -38,9 +39,37 @@ interface Props {
   onBack: () => void;
   /** Opens the Clinics tab so the patient can book with one of the panel doctors. */
   onBookSession?: () => void;
+  /**
+   * True only when this screen was reached by *finishing* a new assessment
+   * run (the navigator sets it on the reaction → results transition). Saved
+   * results reopened from the hub arrive with `false`, so an older High score
+   * never re-triggers "A Gentle Reminder".
+   */
+  isFreshResult?: boolean;
 }
 
 type ResultBand = 'low' | 'moderate' | 'high';
+
+/** High band cutoff — matches the dashboard's levelForScore (> 60). Unchanged. */
+const HIGH_STRESS_CUTOFF = 60;
+
+/**
+ * The fused 0–100 score of a loaded assessment state.
+ *
+ * Extracted so the score card and the fresh-result reminder check read the
+ * exact same number: the pop-up must never decide from a different score than
+ * the one shown on screen. The maths itself stays in services/stressFormula.
+ */
+const fusedScoreFor = (state: AssessmentState): number =>
+  Math.round(
+    fuseStressScore(
+      state.surveyScore,
+      state.heartRateBpm,
+      state.faceScanData?.expression ?? null,
+      state.faceScanData?.confidence ?? null,
+      state.reactionTimeMs,
+    ) ?? 0,
+  );
 
 /**
  * Fixed launcher order so the buttons never reshuffle between bands. Shared
@@ -85,7 +114,7 @@ const TOOL_UI: Record<ToolAction, {
   },
 };
 
-export const AssessmentResultScreen: React.FC<Props> = ({ onBack, onBookSession }) => {
+export const AssessmentResultScreen: React.FC<Props> = ({ onBack, onBookSession, isFreshResult }) => {
   const { t } = useTranslation();
   const [clinicsExpanded, setClinicsExpanded] = useState(false);
   const [stateData, setStateData] = useState<AssessmentState | null>(null);
@@ -107,6 +136,16 @@ export const AssessmentResultScreen: React.FC<Props> = ({ onBack, onBookSession 
    * failure lands as `[]` → the original default order.
    */
   const [reliefPrefs, setReliefPrefs] = useState<string[] | null>(null);
+
+  /**
+   * A Gentle Reminder — decided exactly once per mount, from the first fully
+   * loaded score, and only when the navigator says this run is new. The ref
+   * is what makes it safe against re-renders: a dismissed pop-up can never be
+   * reopened by a parent re-render, a language switch or a theme change, and
+   * nothing here touches the assessment state or the save flow.
+   */
+  const [reminderVisible, setReminderVisible] = useState(false);
+  const reminderDecided = useRef(false);
 
   // Scroll plumbing for Get Help: the resource block's offset inside the content.
   const scrollRef = useRef<React.ElementRef<typeof ScrollView>>(null);
@@ -182,6 +221,19 @@ export const AssessmentResultScreen: React.FC<Props> = ({ onBack, onBookSession 
     }).catch(() => {});
   }, []);
 
+  /**
+   * "A Gentle Reminder" — fires once, right after a NEW run finished and the
+   * score is High. `isFreshResult` comes from the navigator (reaction →
+   * results), so a saved result reopened from the hub never qualifies, and
+   * the ref keeps re-renders from replaying a dismissal. Moderate/Low bands
+   * never open it. Nothing here writes state, so the save flow is untouched.
+   */
+  useEffect(() => {
+    if (reminderDecided.current || !stateData || !isFreshResult) return;
+    reminderDecided.current = true;
+    if (fusedScoreFor(stateData) > HIGH_STRESS_CUTOFF) setReminderVisible(true);
+  }, [stateData, isFreshResult]);
+
   if (!stateData || reliefPrefs === null) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
@@ -208,15 +260,9 @@ export const AssessmentResultScreen: React.FC<Props> = ({ onBack, onBookSession 
   const rxVal = rxMs != null ? reactionStress(rxMs) : null;
 
   // No indicator at all → 0, matching the pre-A-6 behaviour of this screen.
-  const finalScore = Math.round(
-    fuseStressScore(
-      surveyVal,
-      hrBpm,
-      face?.expression ?? null,
-      face?.confidence ?? null,
-      rxMs,
-    ) ?? 0,
-  );
+  // One shared helper with the reminder check above: the pop-up and the card
+  // can never disagree about which band today's run landed in.
+  const finalScore = fusedScoreFor(stateData);
 
   /**
    * Self-reported stress factors (C5) — what the patient chose to share in
@@ -230,7 +276,7 @@ export const AssessmentResultScreen: React.FC<Props> = ({ onBack, onBookSession 
   );
 
   // Bands match dashboard levelForScore (High > 60, Moderate > 35, Low ≤ 35)
-  const isHighStress = finalScore > 60;
+  const isHighStress = finalScore > HIGH_STRESS_CUTOFF;
   const isModerateStress = finalScore > 35 && finalScore <= 60;
   const isLowStress = finalScore <= 35;
 
@@ -946,6 +992,14 @@ export const AssessmentResultScreen: React.FC<Props> = ({ onBack, onBookSession 
         hint={activeJournalTip ? t.selfCare.tips[activeJournalTip.id].desc : undefined}
       />
       <PauseTimerModal visible={pauseOpen} onClose={() => setPauseOpen(false)} />
+
+      {/* A Gentle Reminder — only mounted while it is actually up, so closing
+          it returns the patient to the untouched result screen above. */}
+      <GentleReminderModal
+        visible={reminderVisible}
+        onDismiss={() => setReminderVisible(false)}
+        onExploreConsultations={goToClinics}
+      />
 
     </StressAnalysisLayout>
   );

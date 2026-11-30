@@ -15,6 +15,15 @@ import { registerThemeStyles } from '../../theme/theme';
 export const AssessmentNavigator = ({ onExit, onBookSession }: { onExit?: () => void; onBookSession?: () => void }) => {
   const [screen, setScreen] = useState<'hub' | 'survey' | 'toolSurvey' | 'faceScan' | 'heartRate' | 'reaction' | 'results'>('hub');
   const [activeTool, setActiveTool] = useState<AssessmentTool | null>(null);
+  /**
+   * "A Gentle Reminder" gate: true only on the transition that *finishes* a
+   * run (reaction → results). Every other way into the results screen — the
+   * hub's "View Results", a saved result reopened later — sets it back to
+   * false, so an older High score never re-opens the pop-up. Navigation
+   * context instead of a stored flag: no schema change, no persistence, and
+   * the flag dies with this navigator the moment the tab is left.
+   */
+  const [freshResult, setFreshResult] = useState(false);
 
   const handleFaceScanComplete = async (data: any) => {
     const state = await loadAssessmentState();
@@ -53,6 +62,8 @@ export const AssessmentNavigator = ({ onExit, onBookSession }: { onExit?: () => 
     state.reaction = 'completed';
     state.reactionTimeMs = result.average;
     await saveAssessmentState(state);
+    // The run just finished — this result screen may open A Gentle Reminder.
+    setFreshResult(true);
     setScreen('results');
   };
 
@@ -71,7 +82,12 @@ export const AssessmentNavigator = ({ onExit, onBookSession }: { onExit?: () => 
               if (nextScreen === 'FaceScan') setScreen('faceScan');
               if (nextScreen === 'HeartRate') setScreen('heartRate');
               if (nextScreen === 'ReactionGame') setScreen('reaction');
-              if (nextScreen === 'Results') setScreen('results');
+              if (nextScreen === 'Results') {
+                // Reopening a result (already saved, or from an earlier point
+                // in today's run) is not a newly completed assessment.
+                setFreshResult(false);
+                setScreen('results');
+              }
               if (nextScreen === 'ToolSurvey' && tool) {
                 setActiveTool(tool);
                 setScreen('toolSurvey');
@@ -127,6 +143,7 @@ export const AssessmentNavigator = ({ onExit, onBookSession }: { onExit?: () => 
           <AssessmentResultScreen
             onBack={() => setScreen('hub')}
             onBookSession={onBookSession}
+            isFreshResult={freshResult}
           />
         );
       default:

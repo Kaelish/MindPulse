@@ -560,6 +560,40 @@ export interface Translations {
     leaveWithoutSaving: string;
     errorTitle: string;
     errorBody: string;
+    /**
+     * "A Gentle Reminder" — the supportive pop-up shown once, right after a
+     * newly completed assessment lands in the High band. Warm and encouraging
+     * by design: never a diagnosis, an emergency warning or a demand to book.
+     * Copy is deliberately non-religious and carries no score or health data.
+     */
+    gentleReminder: {
+      title: string;
+      message: string;
+      /** Small section heading inside the reminder card. */
+      reminderLabel: string;
+      reminderBody: string;
+      actions: {
+        /** Routes into the existing Clinics/booking flow — never books. */
+        consult: { label: string; sub: string };
+        /** Opens the suggested-message sheet (share/copy only, never sends). */
+        trust: { label: string; sub: string };
+        /** Plain dismissal — back to the result screen. */
+        later: string;
+      };
+      closeA11y: string;
+      messageSheet: {
+        title: string;
+        /** Makes it explicit that the patient picks the recipient themselves. */
+        intro: string;
+        /** The suggested opener — contains no score and no health details. */
+        suggested: string;
+        share: string;
+        copy: string;
+        copied: string;
+        shareError: string;
+        close: string;
+      };
+    };
   };
 
   /**

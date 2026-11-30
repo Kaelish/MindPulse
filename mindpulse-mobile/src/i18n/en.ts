@@ -534,6 +534,34 @@ export const en: Translations = {
     leaveWithoutSaving: 'Leave without saving',
     errorTitle: 'Error',
     errorBody: 'Could not save your result. Try again.',
+    gentleReminder: {
+      title: "You don't have to handle everything alone.",
+      message: "Your MindPulse assessment indicates a High stress level. This result isn't a diagnosis, but it may be a good time to pause and consider reaching out for support.",
+      reminderLabel: 'A little reminder',
+      reminderBody: 'You deserve to be heard. Asking for help is okay, and taking one small step is enough for today.',
+      actions: {
+        consult: {
+          label: 'Explore doctor consultations',
+          sub: 'See available healthcare professional consultation options.',
+        },
+        trust: {
+          label: 'Reach out to someone you trust',
+          sub: 'Get a little help starting a conversation.',
+        },
+        later: 'Maybe later',
+      },
+      closeA11y: 'Close the gentle reminder',
+      messageSheet: {
+        title: 'A message you can send',
+        intro: 'This is only a suggestion — you choose who to send it to, and you send it yourself. Nothing goes out automatically.',
+        suggested: "Hey, I've been feeling a little overwhelmed lately. Would you have some time to talk? I think I could use someone to listen.",
+        share: 'Share message',
+        copy: 'Copy message',
+        copied: 'Copied to clipboard',
+        shareError: 'Sharing isn’t available right now. You can copy the message instead.',
+        close: 'Close',
+      },
+    },
   },
 
   /**
