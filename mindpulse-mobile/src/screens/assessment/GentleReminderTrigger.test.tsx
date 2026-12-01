@@ -113,6 +113,23 @@ const press = async (renderer: Renderer, label: string): Promise<void> => {
   });
 };
 
+/**
+ * Presses the *last* matching pressable. The result screen's re-access row and
+ * the reminder's own "More ways to find support" action carry the same label;
+ * the reminder mounts after the screen content, so the last match is always
+ * the one inside the pop-up the test means to drive.
+ */
+const pressLast = async (renderer: Renderer, label: string): Promise<void> => {
+  const nodes = renderer.root.findAll(
+    (n) => typeof n.props.onPress === 'function' && collectText(n.props.children).includes(label),
+  );
+  const node = nodes[nodes.length - 1];
+  if (!node) throw new Error(`No pressable found for label: ${label}`);
+  await ReactTestRenderer.act(async () => {
+    await node.props.onPress?.();
+  });
+};
+
 const copy = en.results.gentleReminder;
 const maybeSingle = jest.fn();
 const eq = jest.fn(() => ({ maybeSingle }));
@@ -122,6 +139,7 @@ const getUser = supabase.auth.getUser as jest.Mock;
 
 let onBack: jest.Mock;
 let onBookSession: jest.Mock;
+let onOpenPlantProgress: jest.Mock;
 
 /** Today's run, as the navigator hands it over: survey-only, nothing saved. */
 const givenRun = (surveyScore: number) => {
@@ -148,6 +166,7 @@ const renderResults = async ({ fresh = false }: { fresh?: boolean } = {}): Promi
       <AssessmentResultScreen
         onBack={onBack}
         onBookSession={onBookSession}
+        onOpenPlantProgress={onOpenPlantProgress}
         isFreshResult={fresh}
       />,
     );
@@ -174,6 +193,7 @@ beforeEach(() => {
   (isDayComplete as jest.Mock).mockImplementation(() => false);
   onBack = jest.fn();
   onBookSession = jest.fn();
+  onOpenPlantProgress = jest.fn();
   givenRun(70);
 });
 
@@ -295,14 +315,17 @@ describe('A Gentle Reminder — actions route to existing flows', () => {
     expect(renderedText(renderer)).toContain('"70"');
   });
 
-  it('opens the suggested-message sheet and returns to the result on close', async () => {
+  it('opens the message-template sheet and returns to the result on close', async () => {
     givenRun(70);
     const renderer = await renderResults({ fresh: true });
 
     await press(renderer, copy.actions.trust.label);
     let text = renderedText(renderer);
     expect(text).toContain(copy.messageSheet.title);
-    expect(text).toContain(copy.messageSheet.suggested);
+    expect(text).toContain(copy.messageSheet.choosePrompt);
+    for (const template of copy.messageSheet.templates) {
+      expect(text).toContain(template.label);
+    }
     expect(text).not.toContain(copy.title); // reminder stepped aside for the sheet
     expect(text).toContain('"70"'); // the result is still underneath
 
@@ -314,7 +337,7 @@ describe('A Gentle Reminder — actions route to existing flows', () => {
     expect(text).toContain(en.results.bandHigh);
   });
 
-  it('shares the suggested message without sending anything itself', async () => {
+  it('shares a chosen template without sending anything itself', async () => {
     givenRun(70);
     const share = jest
       .spyOn(Share, 'share')
@@ -322,13 +345,191 @@ describe('A Gentle Reminder — actions route to existing flows', () => {
     const renderer = await renderResults({ fresh: true });
 
     await press(renderer, copy.actions.trust.label);
+    await press(renderer, copy.messageSheet.templates[0].label);
     await press(renderer, copy.messageSheet.share);
 
     expect(share).toHaveBeenCalledTimes(1);
-    expect(share).toHaveBeenCalledWith({ message: copy.messageSheet.suggested });
+    expect(share).toHaveBeenCalledWith({ message: copy.messageSheet.templates[0].text });
     // Still on the sheet: nothing was sent, and the result stays reachable.
-    expect(renderedText(renderer)).toContain(copy.messageSheet.suggested);
+    expect(renderedText(renderer)).toContain(copy.messageSheet.templates[0].text);
     expect(renderedText(renderer)).toContain('"70"');
+  });
+});
+
+describe('A Gentle Reminder — rotating encouragement', () => {
+  it('shows exactly one of the eight approved lines on a fresh High result', async () => {
+    givenRun(70);
+    const renderer = await renderResults({ fresh: true });
+    const text = renderedText(renderer);
+
+    expect(copy.encouragements).toHaveLength(8);
+    // Exactly one line is on screen — never a blend, never the fixed fallback.
+    expect(copy.encouragements.filter((line) => text.includes(line))).toHaveLength(1);
+    expect(text).toContain(copy.reminderLabel);
+  });
+
+  it('keeps the same line across a re-render', async () => {
+    givenRun(70);
+    const renderer = await renderResults({ fresh: true });
+    const before = copy.encouragements.find((line) => renderedText(renderer).includes(line));
+    expect(before).toBeDefined();
+
+    await ReactTestRenderer.act(async () => {
+      renderer.update(
+        <AssessmentResultScreen
+          onBack={onBack}
+          onBookSession={onBookSession}
+          onOpenPlantProgress={onOpenPlantProgress}
+          isFreshResult
+        />,
+      );
+    });
+
+    const after = copy.encouragements.find((line) => renderedText(renderer).includes(line));
+    expect(after).toBe(before);
+  });
+});
+
+describe('A Gentle Reminder — More ways to find support', () => {
+  /**
+   * Opens the section the way the reminder's third action does — and, once
+   * the reminder is gone, the way the result screen's re-access row does.
+   * `pressLast` disambiguates the two identical labels: the reminder mounts
+   * after the screen content, so its own action is the last match.
+   */
+  const openSupport = async (renderer: Renderer): Promise<void> => {
+    await pressLast(renderer, copy.actions.moreWays.label);
+  };
+
+  it('opens the section from the reminder and puts the reminder away first', async () => {
+    givenRun(70);
+    const renderer = await renderResults({ fresh: true });
+    await openSupport(renderer);
+
+    const text = renderedText(renderer);
+    expect(text).toContain(copy.support.title);
+    expect(text).toContain(copy.support.intro);
+    expect(text).toContain(copy.support.cards.prep.label);
+    expect(text).toContain(copy.support.cards.directory.label);
+    expect(text).toContain(copy.support.cards.reflection.label);
+    expect(text).toContain(copy.support.cards.plant.label);
+    // Dismiss-first: the reminder is never left behind its own section.
+    expect(text).not.toContain(copy.title);
+    expect(text).toContain('"70"'); // the result is still underneath
+  });
+
+  it('stays reachable from the High result after the reminder is dismissed', async () => {
+    givenRun(70);
+    const renderer = await renderResults({ fresh: true });
+    await press(renderer, copy.actions.later);
+    // The section itself is closed; only its re-access row remains on screen
+    // (same label, so assert on copy that lives solely inside the sheet).
+    expect(renderedText(renderer)).not.toContain(copy.support.intro);
+
+    // The re-access row on the result screen — same label, same section.
+    await openSupport(renderer);
+    expect(renderedText(renderer)).toContain(copy.support.title);
+    expect(renderedText(renderer)).toContain(copy.support.intro);
+    expect(renderedText(renderer)).toContain('"70"');
+  });
+
+  it('offers no re-access row on a Moderate result', async () => {
+    givenRun(50);
+    const renderer = await renderResults({ fresh: true });
+    expect(renderedText(renderer)).not.toContain(copy.actions.moreWays.label);
+  });
+
+  it('routes the MindPlant card through the save-first guard', async () => {
+    givenRun(70);
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const renderer = await renderResults({ fresh: true });
+    await openSupport(renderer);
+    await press(renderer, copy.support.cards.plant.label);
+
+    // Unsaved result: switching screens would drop it, so the patient decides.
+    expect(alert).toHaveBeenCalledWith(
+      en.results.saveFirstTitle,
+      en.results.saveFirstBody,
+      expect.any(Array),
+    );
+    expect(onOpenPlantProgress).not.toHaveBeenCalled();
+
+    const buttons = (alert.mock.calls[0][2] ?? []) as { text: string; onPress?: () => void }[];
+    const saveLabel = buttons.find((b) => b.text === en.results.saveAndContinue);
+    expect(saveLabel).toBeDefined();
+    const leave = buttons.find((b) => b.text === en.results.leaveWithoutSaving);
+    await ReactTestRenderer.act(async () => {
+      leave?.onPress?.();
+    });
+    expect(onOpenPlantProgress).toHaveBeenCalledTimes(1);
+  });
+
+  it('goes straight to MindPlant when today is already saved', async () => {
+    givenRun(70);
+    (isDayComplete as jest.Mock).mockImplementation(() => true);
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const renderer = await renderResults({ fresh: true });
+    await openSupport(renderer);
+    await press(renderer, copy.support.cards.plant.label);
+
+    expect(alert).not.toHaveBeenCalled();
+    expect(onOpenPlantProgress).toHaveBeenCalledTimes(1);
+  });
+
+  it('routes consultation prep to the existing booking flow behind its own guard', async () => {
+    givenRun(70);
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const renderer = await renderResults({ fresh: true });
+    await openSupport(renderer);
+    await press(renderer, copy.support.cards.prep.label);
+
+    const text = renderedText(renderer);
+    expect(text).toContain(copy.support.prep.prompts[0]);
+    expect(text).toContain(copy.support.prep.prompts[3]);
+    expect(text).toContain(copy.support.prep.privacy);
+
+    await press(renderer, copy.support.prep.book);
+    expect(alert).toHaveBeenCalledWith(
+      en.results.saveFirstTitle,
+      en.results.saveFirstBody,
+      expect.any(Array),
+    );
+    expect(onBookSession).not.toHaveBeenCalled();
+
+    const buttons = (alert.mock.calls[0][2] ?? []) as { text: string; onPress?: () => void }[];
+    const leave = buttons.find((b) => b.text === en.results.leaveWithoutSaving);
+    await ReactTestRenderer.act(async () => {
+      leave?.onPress?.();
+    });
+    expect(onBookSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the verified directory with its sources, dates and emergency split', async () => {
+    givenRun(70);
+    const renderer = await renderResults({ fresh: true });
+    await openSupport(renderer);
+    await press(renderer, copy.support.cards.directory.label);
+
+    const text = renderedText(renderer);
+    expect(text).toContain(copy.support.directory.notEmergency);
+    expect(text).toContain(copy.support.directory.sections.emergency.label);
+    // Verified facts + provenance, straight from services/supportResources.
+    expect(text).toContain('National Center for Mental Health (NCMH) Crisis Hotline');
+    expect(text).toContain('2026-12-01');
+    expect(text).toContain('ehotlines.e.gov.ph');
+  });
+
+  it('keeps the private reflection temporary and explicit', async () => {
+    givenRun(70);
+    const renderer = await renderResults({ fresh: true });
+    await openSupport(renderer);
+    await press(renderer, copy.support.cards.reflection.label);
+
+    const text = renderedText(renderer);
+    expect(text).toContain(copy.support.reflection.temporary);
+    expect(text).toContain(copy.support.reflection.prompts[0]);
+    expect(text).toContain(copy.support.reflection.prompts[3]);
+    expect(text).toContain(copy.support.reflection.empty);
   });
 });
 

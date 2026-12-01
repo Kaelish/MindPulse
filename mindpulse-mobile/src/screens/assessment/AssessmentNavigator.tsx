@@ -12,7 +12,16 @@ import { loadAssessmentState, saveAssessmentState } from './StressAssessmentHubS
 import { AssessmentResultScreen } from './AssessmentResultScreen';
 import { registerThemeStyles } from '../../theme/theme';
 
-export const AssessmentNavigator = ({ onExit, onBookSession }: { onExit?: () => void; onBookSession?: () => void }) => {
+export const AssessmentNavigator = ({
+  onExit,
+  onBookSession,
+  onOpenPlantProgress,
+}: {
+  onExit?: () => void;
+  onBookSession?: () => void;
+  /** Hands through to App.tsx's existing MindPlant screen — no second one. */
+  onOpenPlantProgress?: () => void;
+}) => {
   const [screen, setScreen] = useState<'hub' | 'survey' | 'toolSurvey' | 'faceScan' | 'heartRate' | 'reaction' | 'results'>('hub');
   const [activeTool, setActiveTool] = useState<AssessmentTool | null>(null);
   /**
@@ -143,6 +152,7 @@ export const AssessmentNavigator = ({ onExit, onBookSession }: { onExit?: () => 
           <AssessmentResultScreen
             onBack={() => setScreen('hub')}
             onBookSession={onBookSession}
+            onOpenPlantProgress={onOpenPlantProgress}
             isFreshResult={freshResult}
           />
         );

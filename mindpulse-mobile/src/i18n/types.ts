@@ -557,6 +557,8 @@ export interface Translations {
     saveFirstTitle: string;
     saveFirstBody: string;
     saveAndBook: string;
+    /** Save-first guard button when the detour is MindPlant, not booking. */
+    saveAndContinue: string;
     leaveWithoutSaving: string;
     errorTitle: string;
     errorBody: string;
@@ -571,12 +573,21 @@ export interface Translations {
       message: string;
       /** Small section heading inside the reminder card. */
       reminderLabel: string;
+      /** Fallback body when the rotating list is unavailable. */
       reminderBody: string;
+      /**
+       * Eight rotating bodies for the "A little reminder" box. One index is
+       * picked once per freshly completed High run (see
+       * services/encouragementRotation) and stays stable for that result.
+       */
+      encouragements: string[];
       actions: {
         /** Routes into the existing Clinics/booking flow — never books. */
         consult: { label: string; sub: string };
-        /** Opens the suggested-message sheet (share/copy only, never sends). */
+        /** Opens the message-template picker (share/copy only, never sends). */
         trust: { label: string; sub: string };
+        /** Opens the "More Ways to Find Support" section. */
+        moreWays: { label: string; sub: string };
         /** Plain dismissal — back to the result screen. */
         later: string;
       };
@@ -585,13 +596,106 @@ export interface Translations {
         title: string;
         /** Makes it explicit that the patient picks the recipient themselves. */
         intro: string;
-        /** The suggested opener — contains no score and no health details. */
-        suggested: string;
+        /** Shown above the five templates before one is chosen. */
+        choosePrompt: string;
+        /**
+         * Five alternative openers. Each carries its own label and a short
+         * description; none contains a score or any health information.
+         */
+        templates: { label: string; desc: string; text: string }[];
         share: string;
         copy: string;
         copied: string;
         shareError: string;
+        /** Returns from the preview to the template list. */
+        back: string;
         close: string;
+      };
+      /**
+       * "More Ways to Find Support" — the four support features behind the
+       * third action of the reminder (and re-openable from a High result).
+       * Local/session-only: nothing in here is uploaded or auto-shared.
+       */
+      support: {
+        title: string;
+        intro: string;
+        close: string;
+        /** Back chevron label shared by every sub-view. */
+        back: string;
+        cards: {
+          prep: { label: string; sub: string };
+          directory: { label: string; sub: string };
+          reflection: { label: string; sub: string };
+          plant: { label: string; sub: string };
+        };
+        /** A. Prepare for a Consultation — local session notes only. */
+        prep: {
+          title: string;
+          intro: string;
+          prompts: string[];
+          notesTitle: string;
+          empty: string;
+          /** Explicitly states the notes are neither saved nor uploaded. */
+          privacy: string;
+          copy: string;
+          copied: string;
+          share: string;
+          shareError: string;
+          clear: string;
+          cleared: string;
+          /** Hands back to the existing consultation/booking flow. */
+          book: string;
+        };
+        /** B. Know Your Support Options — verified resources only. */
+        directory: {
+          title: string;
+          intro: string;
+          /** High result ≠ emergency: said plainly, near the top. */
+          notEmergency: string;
+          /** "Details checked on {date}" — date comes from the data file. */
+          verifiedFmt: string;
+          source: string;
+          call: string;
+          text: string;
+          website: string;
+          /** In-app action for the MindPulse doctors entry. */
+          openApp: string;
+          sections: {
+            care: { label: string; sub: string };
+            school: { label: string; sub: string };
+            community: { label: string; sub: string };
+            ph: { label: string; sub: string };
+            emergency: { label: string; sub: string };
+          };
+          /** Per-resource descriptions, keyed to services/supportResources. */
+          resources: {
+            mindpulse: { desc: string };
+            vsmmc: { desc: string };
+            upCebu: { desc: string; eligibility: string };
+            rhu: { desc: string };
+            ncmh: { desc: string };
+            intouch: { desc: string };
+            hopeline: { desc: string };
+            tawagPaglaum: { desc: string };
+            wisupport: { desc: string };
+            emergency911: { desc: string };
+          };
+        };
+        /** C. What I Wish Someone Understood — private, temporary writing. */
+        reflection: {
+          title: string;
+          intro: string;
+          /** States plainly that the writing is temporary and never uploaded. */
+          temporary: string;
+          prompts: string[];
+          empty: string;
+          clear: string;
+          cleared: string;
+          copy: string;
+          copied: string;
+          share: string;
+          shareError: string;
+        };
       };
     };
   };

@@ -27,6 +27,8 @@ import { GuidedExerciseModal } from '../../components/GuidedExerciseModal';
 import { JournalModal } from '../../components/JournalModal';
 import { PauseTimerModal } from '../../components/PauseTimerModal';
 import { GentleReminderModal } from '../../components/GentleReminderModal';
+import { SupportModal } from '../../components/support/SupportModal';
+import { pickEncouragementIndex } from '../../services/encouragementRotation';
 import { registerThemeStyles, tone, toneBg } from '../../theme/theme';
 import { useTranslation } from '../../i18n/language';
 import {
@@ -39,6 +41,12 @@ interface Props {
   onBack: () => void;
   /** Opens the Clinics tab so the patient can book with one of the panel doctors. */
   onBookSession?: () => void;
+  /**
+   * Opens the existing MindPlant screen from "More Ways to Find Support".
+   * Switching to it unmounts this navigator, so it goes through the same
+   * save-first guard as booking (see requestPlantFromSupport).
+   */
+  onOpenPlantProgress?: () => void;
   /**
    * True only when this screen was reached by *finishing* a new assessment
    * run (the navigator sets it on the reaction → results transition). Saved
@@ -114,7 +122,12 @@ const TOOL_UI: Record<ToolAction, {
   },
 };
 
-export const AssessmentResultScreen: React.FC<Props> = ({ onBack, onBookSession, isFreshResult }) => {
+export const AssessmentResultScreen: React.FC<Props> = ({
+  onBack,
+  onBookSession,
+  onOpenPlantProgress,
+  isFreshResult,
+}) => {
   const { t } = useTranslation();
   const [clinicsExpanded, setClinicsExpanded] = useState(false);
   const [stateData, setStateData] = useState<AssessmentState | null>(null);
@@ -146,6 +159,19 @@ export const AssessmentResultScreen: React.FC<Props> = ({ onBack, onBookSession,
    */
   const [reminderVisible, setReminderVisible] = useState(false);
   const reminderDecided = useRef(false);
+  /**
+   * Which of the eight rotating encouragement lines this result shows. Picked
+   * once, in the same effect that opens the reminder, so the "A little
+   * reminder" body never changes while the pop-up is up (re-render, language
+   * switch, theme change) and never reshuffles after dismissal.
+   */
+  const [encouragementIndex, setEncouragementIndex] = useState(0);
+  /**
+   * "More Ways to Find Support" — owned here (not by the reminder) so it is
+   * reachable both from the reminder's third action and from the re-access
+   * button on a High result after the reminder was dismissed.
+   */
+  const [supportOpen, setSupportOpen] = useState(false);
 
   // Scroll plumbing for Get Help: the resource block's offset inside the content.
   const scrollRef = useRef<React.ElementRef<typeof ScrollView>>(null);
@@ -231,7 +257,18 @@ export const AssessmentResultScreen: React.FC<Props> = ({ onBack, onBookSession,
   useEffect(() => {
     if (reminderDecided.current || !stateData || !isFreshResult) return;
     reminderDecided.current = true;
-    if (fusedScoreFor(stateData) > HIGH_STRESS_CUTOFF) setReminderVisible(true);
+    if (fusedScoreFor(stateData) > HIGH_STRESS_CUTOFF) {
+      // Seed from this run's own inputs (plus the decision moment) so one
+      // result always maps to one line, while separate runs diverge. Pure and
+      // local: nothing is stored, and the pick dies with this mount.
+      setEncouragementIndex(
+        pickEncouragementIndex(
+          `s${stateData.surveyScore}|h${stateData.heartRateBpm}|r${stateData.reactionTimeMs}|f${stateData.faceScanData?.expression ?? ''}`,
+          Date.now(),
+        ),
+      );
+      setReminderVisible(true);
+    }
   }, [stateData, isFreshResult]);
 
   if (!stateData || reliefPrefs === null) {
@@ -524,10 +561,19 @@ export const AssessmentResultScreen: React.FC<Props> = ({ onBack, onBookSession,
    * Already saved (or saving) means there is nothing to lose — go straight
    * through, so the prompt never becomes a tax on an ordinary booking.
    */
-  const requestBookSession = () => {
-    if (!onBookSession) return;
+  /**
+   * Shared save-first prompt. `go` runs only once the patient has decided —
+   * straight through when today is already saved (or saving), otherwise via
+   * the same Alert every detour off this screen has always used. The label
+   * differs per detour ("Save & book" vs "Save & continue") so the button
+   * says where they are heading.
+   *
+   * Must always be called as a function (never handed straight to onPress):
+   * React Native passes the press event as the first argument.
+   */
+  const confirmSaveFirst = (saveLabel: string, go: () => void) => {
     if (alreadySavedToday || isSaving) {
-      onBookSession();
+      go();
       return;
     }
     Alert.alert(
@@ -535,17 +581,54 @@ export const AssessmentResultScreen: React.FC<Props> = ({ onBack, onBookSession,
       t.results.saveFirstBody,
       [
         {
-          text: t.results.saveAndBook,
-          onPress: () => handleSaveResult(() => onBookSession!()),
+          text: saveLabel,
+          onPress: () => handleSaveResult(go),
         },
         {
           text: t.results.leaveWithoutSaving,
           style: 'destructive',
-          onPress: onBookSession,
+          onPress: go,
         },
         { text: t.common.cancel, style: 'cancel' },
       ],
     );
+  };
+
+  const requestBookSession = () => {
+    if (!onBookSession) return;
+    confirmSaveFirst(t.results.saveAndBook, onBookSession);
+  };
+
+  /**
+   * "Prepare for a Consultation" → the same Clinics/booking route, with the
+   * support sheet put away on the way out (the scroll fallback needs the
+   * overlay gone; a tab switch unmounts everything anyway).
+   */
+  const requestBookFromSupport = () => {
+    if (!onBookSession) {
+      setSupportOpen(false);
+      goToClinics();
+      return;
+    }
+    confirmSaveFirst(t.results.saveAndBook, () => {
+      setSupportOpen(false);
+      onBookSession();
+    });
+  };
+
+  /**
+   * The MindPlant card → the existing MindPlant screen. Reaching it swaps
+   * `screenMode` in App.tsx, which unmounts this navigator and drops the
+   * unsaved result, so it passes through the same save-first guard booking
+   * does — with "Save & continue" naming the actual destination. MindPlant's
+   * own data (streak, tracker) is untouched either way: this only navigates.
+   */
+  const requestPlantFromSupport = () => {
+    if (!onOpenPlantProgress) return;
+    confirmSaveFirst(t.results.saveAndContinue, () => {
+      setSupportOpen(false);
+      onOpenPlantProgress();
+    });
   };
 
   return (
@@ -926,6 +1009,30 @@ export const AssessmentResultScreen: React.FC<Props> = ({ onBack, onBookSession,
               </View>
             </TouchableOpacity>
           </View>
+
+          {/* Re-access for a High result: the reminder may already be gone,
+              but the section it points at stays one tap away. */}
+          {isHighStress && (
+            <TouchableOpacity
+              style={styles.moreWaysBtn}
+              onPress={() => setSupportOpen(true)}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+            >
+              <View style={styles.moreWaysIcon}>
+                <Ionicons name="heart-outline" size={18} color={tone('#C4907A')} />
+              </View>
+              <View style={styles.moreWaysText}>
+                <Text style={styles.moreWaysLabel}>
+                  {t.results.gentleReminder.actions.moreWays.label}
+                </Text>
+                <Text style={styles.moreWaysSub}>
+                  {t.results.gentleReminder.actions.moreWays.sub}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={Colors.textHint} />
+            </TouchableOpacity>
+          )}
         </View>
       )}
 
@@ -999,6 +1106,17 @@ export const AssessmentResultScreen: React.FC<Props> = ({ onBack, onBookSession,
         visible={reminderVisible}
         onDismiss={() => setReminderVisible(false)}
         onExploreConsultations={goToClinics}
+        onOpenSupport={() => setSupportOpen(true)}
+        encouragementIndex={encouragementIndex}
+      />
+
+      {/* "More Ways to Find Support" — mounted only while open; its four
+          features are views inside this one sheet, never nested modals. */}
+      <SupportModal
+        visible={supportOpen}
+        onClose={() => setSupportOpen(false)}
+        onBookConsultation={requestBookFromSupport}
+        onOpenPlantProgress={requestPlantFromSupport}
       />
 
     </StressAnalysisLayout>
@@ -1094,6 +1212,13 @@ const makeStyles = () => StyleSheet.create({
   hotlineTextWrap: { flex: 1, marginLeft: 12 },
   hotlineName: { fontSize: 13, fontWeight: '800', color: tone('#1A1A1A') },
   hotlineDesc: { fontSize: 11, color: tone('#666'), marginTop: 2 },
+
+  // Re-access row for "More Ways to Find Support" on a High result.
+  moreWaysBtn: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: toneBg('#FDF6F0'), borderRadius: 16, borderWidth: 1, borderColor: toneBg('#F2E3D8'), paddingHorizontal: 14, paddingVertical: 13, marginBottom: 16 },
+  moreWaysIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: toneBg('#FCEDE6'), alignItems: 'center', justifyContent: 'center' },
+  moreWaysText: { flex: 1 },
+  moreWaysLabel: { fontSize: 13.5, fontWeight: '800', color: tone('#1A1A1A') },
+  moreWaysSub: { fontSize: 11, lineHeight: 15, color: tone('#666'), marginTop: 2 },
 
   actionsRow: { flexDirection: 'row', gap: 12, marginTop: 8 },
   unsavedBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: toneBg('#FFF8E1'), borderWidth: 1, borderColor: toneBg('#FFE082'), borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, marginTop: 8 },

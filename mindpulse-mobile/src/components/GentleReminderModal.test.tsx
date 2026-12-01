@@ -1,15 +1,20 @@
 /**
- * A Gentle Reminder — the pop-up's own behaviour (the panel's copy, its three
+ * A Gentle Reminder — the pop-up's own behaviour (the panel's copy, its four
  * actions, and the safety rules the copy has to obey).
  *
  *  - it renders only while it is up, and "Maybe later" dismisses it without
  *    doing anything else;
  *  - "Explore doctor consultations" only hands back to the caller — the
  *    existing booking flow lives in the screen that owns it, never here;
- *  - "Reach out to someone you trust" opens the suggested-message sheet,
- *    whose Share/Copy buttons transport the text and nothing else: no
- *    recipient is picked for the patient, nothing is sent automatically, and
- *    the message carries no score and no health information;
+ *  - "Reach out to someone you trust" opens the message-template sheet:
+ *    five templates are listed, one is chosen explicitly, and only then do
+ *    Share/Copy transport that text — no recipient is picked for the patient,
+ *    nothing is sent automatically, and no template carries a score or health
+ *    information;
+ *  - "More ways to find support" dismisses the reminder and hands back to the
+ *    caller, which owns the support section;
+ *  - the "A little reminder" box shows the rotating line the result screen
+ *    picked (one of the eight approved messages), not a fixed body;
  *  - closing the sheet lands back on the assessment result.
  */
 import React, { useState } from 'react';
@@ -69,7 +74,10 @@ const Harness: React.FC<{
   visible: boolean;
   onDismiss: jest.Mock;
   onExploreConsultations: jest.Mock;
-}> = ({ visible, onDismiss, onExploreConsultations }) => {
+  onOpenSupport: jest.Mock;
+  /** Which rotating line this result was handed by the screen. */
+  encouragementIndex: number;
+}> = ({ visible, onDismiss, onExploreConsultations, onOpenSupport, encouragementIndex }) => {
   const [open, setOpen] = useState(visible);
   return (
     <GentleReminderModal
@@ -79,34 +87,54 @@ const Harness: React.FC<{
         onDismiss();
       }}
       onExploreConsultations={onExploreConsultations}
+      onOpenSupport={onOpenSupport}
+      encouragementIndex={encouragementIndex}
     />
   );
 };
 
 const copy = en.results.gentleReminder;
+/** The line this fixture's result was given — any index in [0, 8) is valid. */
+const ENCOURAGEMENT_INDEX = 3;
+/** The first template every sheet-flow test picks. */
+const FIRST = copy.messageSheet.templates[0];
 
 let onDismiss: jest.Mock;
 let onExploreConsultations: jest.Mock;
+let onOpenSupport: jest.Mock;
 
 const mount = async (visible = true): Promise<Renderer> => {
   let renderer!: Renderer;
   await ReactTestRenderer.act(async () => {
     renderer = ReactTestRenderer.create(
-      <Harness visible={visible} onDismiss={onDismiss} onExploreConsultations={onExploreConsultations} />,
+      <Harness
+        visible={visible}
+        onDismiss={onDismiss}
+        onExploreConsultations={onExploreConsultations}
+        onOpenSupport={onOpenSupport}
+        encouragementIndex={ENCOURAGEMENT_INDEX}
+      />,
     );
   });
   return renderer;
 };
 
-/** Opens the suggested-message sheet the way the trust action does. */
+/** Opens the message-template sheet the way the trust action does. */
 const openMessageSheet = async (renderer: Renderer): Promise<void> => {
   await press(renderer, copy.actions.trust.label);
+};
+
+/** Opens the sheet and explicitly picks the first template (list → preview). */
+const openPreview = async (renderer: Renderer): Promise<void> => {
+  await openMessageSheet(renderer);
+  await press(renderer, FIRST.label);
 };
 
 beforeEach(() => {
   jest.clearAllMocks();
   onDismiss = jest.fn();
   onExploreConsultations = jest.fn();
+  onOpenSupport = jest.fn();
 });
 
 afterEach(() => {
@@ -123,12 +151,21 @@ describe('A Gentle Reminder — copy', () => {
     expect(text).toContain(copy.title);
     expect(text).toContain(copy.message);
     expect(text).toContain(copy.reminderLabel);
-    expect(text).toContain(copy.reminderBody);
     expect(text).toContain(copy.actions.consult.label);
     expect(text).toContain(copy.actions.consult.sub);
     expect(text).toContain(copy.actions.trust.label);
     expect(text).toContain(copy.actions.trust.sub);
+    expect(text).toContain(copy.actions.moreWays.label);
+    expect(text).toContain(copy.actions.moreWays.sub);
     expect(text).toContain(copy.actions.later);
+  });
+
+  it('shows the rotating line the result screen picked', async () => {
+    const renderer = await mount();
+    const text = renderedText(renderer);
+
+    expect(copy.encouragements).toHaveLength(8);
+    expect(text).toContain(copy.encouragements[ENCOURAGEMENT_INDEX]);
   });
 
   it('renders nothing at all when it is not up', async () => {
@@ -148,14 +185,22 @@ describe('A Gentle Reminder — copy', () => {
     expect(copy.message).toContain("isn't a diagnosis");
   });
 
-  it('keeps the suggested message free of scores and health details', () => {
-    expect(copy.messageSheet.suggested).toBe(
-      "Hey, I've been feeling a little overwhelmed lately. Would you have some time to talk? I think I could use someone to listen.",
-    );
-    expect(copy.messageSheet.suggested).not.toMatch(/\d/);
-    expect(copy.messageSheet.suggested).not.toMatch(
-      /score|stress|assessment|MindPulse|result|percentage/i,
-    );
+  it('offers exactly the five approved templates, none carrying scores or health details', () => {
+    expect(copy.messageSheet.templates.map((template) => template.text)).toEqual([
+      "Hey! Are you free sometime? I've had a lot on my mind lately and would love to catch up.",
+      "I've had a lot on my mind lately. Could you listen for a bit? I don't need you to fix anything.",
+      'Would you like to spend some time together? I think having some company would help.',
+      "I've been going through a difficult time and could use some support. Can we talk?",
+      "I'm feeling a bit overwhelmed. Could you help me think through something?",
+    ]);
+    for (const template of copy.messageSheet.templates) {
+      expect(template.label.trim()).not.toBe('');
+      expect(template.desc.trim()).not.toBe('');
+      expect(template.text).not.toMatch(/\d/);
+      expect(template.text).not.toMatch(
+        /score|stress|assessment|MindPulse|result|percentage/i,
+      );
+    }
   });
 });
 
@@ -180,7 +225,8 @@ describe('A Gentle Reminder — actions', () => {
     expect(renderedText(renderer)).not.toContain(copy.title);
   });
 
-  it('opens the suggested-message sheet from the trust action', async () => {
+  it('opens the template list from the trust action without sending anything', async () => {
+    const share = jest.spyOn(Share, 'share');
     const renderer = await mount();
     await openMessageSheet(renderer);
 
@@ -188,45 +234,60 @@ describe('A Gentle Reminder — actions', () => {
     const text = renderedText(renderer);
     expect(text).toContain(copy.messageSheet.title);
     expect(text).toContain(copy.messageSheet.intro);
-    expect(text).toContain(copy.messageSheet.suggested);
+    expect(text).toContain(copy.messageSheet.choosePrompt);
+    // All five options are on screen, each with its own label and description.
+    for (const template of copy.messageSheet.templates) {
+      expect(text).toContain(template.label);
+      expect(text).toContain(template.desc);
+    }
+    // Listing is not choosing: nothing has been shared, and no message body
+    // is shown until the patient picks one.
+    expect(share).not.toHaveBeenCalled();
+    for (const template of copy.messageSheet.templates) {
+      expect(text).not.toContain(template.text);
+    }
     // The reminder itself is gone: the sheet is what the patient reads now.
     expect(text).not.toContain(copy.title);
   });
 
-  it('shares the message through the native sheet without sending anything', async () => {
+  it('shares the chosen template through the native sheet without sending anything', async () => {
     const share = jest
       .spyOn(Share, 'share')
       .mockResolvedValue({ action: Share.dismissedAction, activityType: '' });
     const renderer = await mount();
-    await openMessageSheet(renderer);
+    await openPreview(renderer);
+
+    // The preview shows exactly the chosen text before anything can go out.
+    expect(renderedText(renderer)).toContain(FIRST.text);
+
     await press(renderer, copy.messageSheet.share);
 
     expect(share).toHaveBeenCalledTimes(1);
-    expect(share).toHaveBeenCalledWith({ message: copy.messageSheet.suggested });
+    expect(share).toHaveBeenCalledWith({ message: FIRST.text });
     // Nothing was sent on the patient's behalf and the sheet is still theirs
     // to close — no dismissal, no confirmation of delivery.
     expect(onDismiss).toHaveBeenCalledTimes(1);
     expect(renderedText(renderer)).toContain(copy.messageSheet.close);
-    expect(renderedText(renderer)).toContain(copy.messageSheet.suggested);
+    expect(renderedText(renderer)).toContain(FIRST.text);
   });
 
   it('offers copy-to-clipboard as the no-share fallback', async () => {
     const setString = jest.spyOn(Clipboard, 'setString').mockImplementation(() => undefined);
     const renderer = await mount();
-    await openMessageSheet(renderer);
+    await openPreview(renderer);
     await press(renderer, copy.messageSheet.copy);
 
     expect(setString).toHaveBeenCalledTimes(1);
-    expect(setString).toHaveBeenCalledWith(copy.messageSheet.suggested);
+    expect(setString).toHaveBeenCalledWith(FIRST.text);
     expect(renderedText(renderer)).toContain(copy.messageSheet.copied);
     // Copying alone never dismisses anything or contacts anyone.
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
-  it('stays on the sheet when sharing is unavailable', async () => {
+  it('stays on the preview when sharing is unavailable', async () => {
     jest.spyOn(Share, 'share').mockRejectedValue(new Error('no share target'));
     const renderer = await mount();
-    await openMessageSheet(renderer);
+    await openPreview(renderer);
     await press(renderer, copy.messageSheet.share);
 
     const text = renderedText(renderer);
@@ -234,18 +295,45 @@ describe('A Gentle Reminder — actions', () => {
     expect(text).toContain(copy.messageSheet.copy); // still offered
   });
 
+  it('goes back to the list to pick a different message', async () => {
+    const renderer = await mount();
+    await openPreview(renderer);
+    await press(renderer, copy.messageSheet.back);
+
+    const text = renderedText(renderer);
+    // Back on the list, not on the reminder and not out of the sheet.
+    expect(text).toContain(copy.messageSheet.choosePrompt);
+    expect(text).not.toContain(FIRST.text);
+    expect(text).toContain(copy.messageSheet.title);
+    expect(text).not.toContain(copy.title);
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
   it('returns to the assessment result when the sheet is closed', async () => {
     const renderer = await mount();
-    await openMessageSheet(renderer);
+    await openPreview(renderer);
     await press(renderer, copy.messageSheet.close);
 
     const text = renderedText(renderer);
     expect(text).not.toContain(copy.messageSheet.title);
-    expect(text).not.toContain(copy.messageSheet.suggested);
+    expect(text).not.toContain(FIRST.text);
     expect(text).not.toContain(copy.title); // the reminder stays dismissed
     // Closing the sheet is not a second dismissal — the reminder was already
     // put away when the sheet opened.
     expect(onDismiss).toHaveBeenCalledTimes(1);
     expect(onExploreConsultations).not.toHaveBeenCalled();
+  });
+
+  it('hands the support action back to the section that owns it', async () => {
+    const renderer = await mount();
+    await press(renderer, copy.actions.moreWays.label);
+
+    // Same dismiss-first contract as the consultation action: the reminder is
+    // never left sitting behind the section it opened, and this component
+    // performs no navigation of its own.
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(onOpenSupport).toHaveBeenCalledTimes(1);
+    expect(onExploreConsultations).not.toHaveBeenCalled();
+    expect(renderedText(renderer)).not.toContain(copy.title);
   });
 });

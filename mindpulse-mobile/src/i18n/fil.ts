@@ -519,6 +519,7 @@ export const fil: Translations = {
     saveFirstTitle: 'I-save muna ang iyong resulta?',
     saveFirstBody: 'Hindi pa nai-save ang iyong resulta. Kapag sinave, ibinabahagi ito sa iyong doktor; kapag umalis ka ngayon, nasa device lang ito — maaari ka pa ring bumalik at i-save mula sa hub.',
     saveAndBook: 'I-save at mag-book',
+    saveAndContinue: 'I-save at magpatuloy',
     leaveWithoutSaving: 'Umalis nang hindi nai-save',
     errorTitle: 'Error',
     errorBody: 'Hindi ma-save ang iyong resulta. Subukan muli.',
@@ -527,6 +528,16 @@ export const fil: Translations = {
       message: 'Ang iyong MindPulse assessment ay nagpapahiwatig ng mataas na antas ng stress. Hindi ito isang diagnosis, ngunit maaaring magandang sandali ito para huminto at isaalang-alang ang paghingi ng tulong.',
       reminderLabel: 'Maliit na paalala',
       reminderBody: 'Karapat-dapat kang marinig. Okay lang na humingi ng tulong, at sapat na ang isang maliit na hakbang para sa araw na ito.',
+      encouragements: [
+        'Hindi mo kailangang malutas ang lahat ngayon.',
+        'Ang pahinga ay hindi mo kailangang paghirapan.',
+        'Karapat-dapat kang marinig, maunawaan, at suportahan.',
+        'Ang isang munting hakbang ay hakbang pa rin pasulong.',
+        'Okay lang humingi ng tulong, kahit hindi mo alam ang sasabihin.',
+        'Malaya kang hakbang sa sarili mong bilis.',
+        'Ang mga mahirap mong araw ay hindi bumubuo ng buong kwento mo.',
+        'Hindi mo kailangang buhatin ang lahat nang mag-isa.',
+      ],
       actions: {
         consult: {
           label: 'Tingnan ang mga konsultasyon sa doktor',
@@ -536,18 +547,178 @@ export const fil: Translations = {
           label: 'Makipag-ugnayan sa taong pinagkakatiwalaan mo',
           sub: 'Makatulong ito para makapagsimula ng usapan.',
         },
+        moreWays: {
+          label: 'Iba pang paraan para makahanap ng suporta',
+          sub: 'Maghanda, maghanap ng beripikadong resource, magsulat nang pribado, o magpatuloy sa MindPlant.',
+        },
         later: 'Mamaya na',
       },
       closeA11y: 'Isara ang banayad na paalala',
       messageSheet: {
         title: 'Mensahe na maipapadala mo',
-        intro: 'Mungkahi lamang ito — ikaw ang pumipili kung kanino ito ipapadala at ikaw mismo ang magpapadala. Walang awtomatikong pagpapadala.',
-        suggested: 'Kamusta, medyo nakakaramdam ako ng labis na pagod at pag-aalala kamakailan. May oras ka ba para makapag-usap? Sa tingin ko kailangan ko ng taong makikinig sa akin.',
+        intro: 'Piliin ang mensahe na bagay sa gusto mong paraan ng pag-ugnay — ikaw ang pumipili kung kanino ito ipapadala at ikaw mismo ang magpapadala. Walang awtomatikong pagpapadala.',
+        choosePrompt: 'Piliin isa sa limang mensaheng ito:',
+        templates: [
+          {
+            label: 'Pangungumustang simple',
+            desc: 'Magaan na panimula para makipagkwentuhan, nang hindi lumalabas sa gusto mong ibahagi.',
+            text: 'Kamusta! Sino-sino ka ba minsan? Marami akong iniisip nitong mga nakaraang araw at gusto kitang makipagkwentuhan.',
+          },
+          {
+            label: 'May makikinig',
+            desc: 'Hiling ang pakikinig, hindi agad na solusyon.',
+            text: 'Marami akong iniisip nitong mga nakaraang araw. Puwede ka bang makinig nang sandali? Hindi ko kailangan ng solusyon.',
+          },
+          {
+            label: 'Magsama-sama',
+            desc: 'Anyayahan siyang makasama ka — minsan, sapat na ang presensya.',
+            text: 'Gusto mo bang magkasama tayo? Sa tingin ko makakabuti ang may kasama.',
+          },
+          {
+            label: 'Hirap ako ngayon',
+            desc: 'Sabihing mahirap ang sitwasyon ngayon at humingi ng panayam.',
+            text: 'Dumadaan ako sa mahirap na panahon at kailangan ko ng suporta. Puwede ba tayong makipag-usap?',
+          },
+          {
+            label: 'Kailangan ko ng kaunting tulong',
+            desc: 'Hilingang tulungan kang mag-isip nang mas malinaw.',
+            text: 'Parang nalulunod na ako. Matutulungan mo ba akong pag-isipan ang isang bagay?',
+          },
+        ],
         share: 'I-share ang mensahe',
         copy: 'Kopyahin ang mensahe',
         copied: 'Nakopya na sa clipboard',
         shareError: 'Hindi available ang pag-share sa ngayon. Maaari mong kopyahin ang mensahe.',
+        back: 'Pumili ng ibang mensahe',
         close: 'Isara',
+      },
+      support: {
+        title: 'Iba pang paraan para makahanap ng suporta',
+        intro: 'Apat na banayad na opsyon — gamitin ang nararamdaman mong tama ngayon. Walang napapadala o nai-save dito maliban kung ikaw ang pumili na i-share.',
+        close: 'Isara',
+        back: 'Bumalik',
+        cards: {
+          prep: {
+            label: 'Ihanda ang Konsultasyon',
+            sub: 'Ayusin ang mga dapat ipag-usapan bago makipag-usap sa propesyonal.',
+          },
+          directory: {
+            label: 'Alamin ang Iyong Mga Opsyon sa Suporta',
+            sub: 'Beripikadong serbisyo ng suporta sa Pilipinas at Cebu, kasama ang mga pinagkunan.',
+          },
+          reflection: {
+            label: 'Ang Gusto Kong Maunawaan ng Iba',
+            sub: 'Pribadong espasyo para magsulat — para sa iyo lamang.',
+          },
+          plant: {
+            label: 'Ipagpatuloy ang MindPlant',
+            sub: 'Ipagpatuloy mula sa kung saan ka huminto sa iyong halaman.',
+          },
+        },
+        prep: {
+          title: 'Ihanda ang Konsultasyon',
+          intro: 'Magtala ng ilang nota para magsimula ang iyong konsulta kung saan mo gusto. Nananatili ang mga nota sa screen na ito — hindi ito kailanman pinapadala o ina-upload.',
+          prompts: [
+            'Ano ang gusto mong pag-usapan?',
+            'Kailan mo napansin ang mga alalahaning ito?',
+            'Paano nakaaapekto ang mga ito sa iyong pang-araw-araw na buhay?',
+            'Anong mga tanong ang gusto mong itanong sa doktor?',
+          ],
+          notesTitle: 'Ang iyong mga nota para sa konsultasyon',
+          empty: 'Lilitaw dito ang iyong mga sagot habang isinusulat mo ang mga ito.',
+          privacy: 'Ang mga notang ito ay nasa screen lang na ito. Walang nai-save sa iyong account at walang napapadala kahit saan — i-share lang kung gusto mo.',
+          copy: 'Kopyahin ang mga nota',
+          copied: 'Nakopya na sa clipboard',
+          share: 'I-share ang mga nota',
+          shareError: 'Hindi available ang pag-share sa ngayon. Maaari mong kopyahin ang mga nota.',
+          clear: 'Burahin ang mga nota',
+          cleared: 'Nabura na ang mga nota',
+          book: 'Pumunta sa mga konsultasyon',
+        },
+        directory: {
+          title: 'Alamin ang Iyong Mga Opsyon sa Suporta',
+          intro: 'Totoong serbisyo na maaabot mo — bawat kontak dito ay sinuri laban sa opisyal na pinagkunan.',
+          notEmergency: 'Ang mataas na resulta ng MindPulse ay hindi emergency. Nakalista ang mga ito para malaman mo kung nasaan ang suporta kapag kailangan mo.',
+          verifiedFmt: 'Sinuri ang mga detalye noong {date}',
+          source: 'Pinagkunan',
+          call: 'Tawagan',
+          text: 'I-text',
+          website: 'Website',
+          openApp: 'Buksan ang mga konsultasyon sa MindPulse',
+          sections: {
+            care: {
+              label: 'Mga propesyonal sa pangangalagang pangkalusugan',
+              sub: 'Beripikadong doktor sa MindPulse at mga pampublikong ospital.',
+            },
+            school: {
+              label: 'Gabay at pagpapayo sa paaralan',
+              sub: 'Serbisyong pagpapayo para sa mga enrolled na mag-aaral.',
+            },
+            community: {
+              label: 'Mga sentro ng kalusugan sa komunidad',
+              sub: 'Mga lokal na serbisyong pangkalusugan ng barangay at lungsod.',
+            },
+            ph: {
+              label: 'Mga serbisyo ng suporta sa mental na kalusugan sa Pilipinas',
+              sub: 'Mga hotline na puwede mong tawagan o i-text.',
+            },
+            emergency: {
+              label: 'Emergency',
+              sub: 'Para sa urgent at nagbabantang-buhay na sitwasyon lamang.',
+            },
+          },
+          resources: {
+            mindpulse: {
+              desc: 'I-browse ang mga beripikadong clinician sa MindPulse at mag-book ng session sa pamamagitan ng app.',
+            },
+            vsmmc: {
+              desc: 'Isang pampublikong ospital sa Cebu City na may Center for Behavioral Sciences.',
+            },
+            upCebu: {
+              desc: 'Kumpidensyal na pagpapayo sa mga propesyonal na guidance counselor ng UP Cebu Office of Student Affairs.',
+              eligibility: 'Para sa mga estudyante ng UP Cebu lamang.',
+            },
+            rhu: {
+              desc: 'Hinahawakan ng barangay health stations at rural health units ang mga karaniwang alalahanin sa kalusugan — hanapin ang pinakamalapit sa iyo.',
+            },
+            ncmh: {
+              desc: 'Ang pambansang crisis line ng pambansang National Center for Mental Health ng gobyerno.',
+            },
+            intouch: {
+              desc: 'Isang libre at anonimong 24/7 crisis line na pinapatakbo ng isang non-profit na organisasyon.',
+            },
+            hopeline: {
+              desc: 'Isang 24/7 toll-free na linya ng suicide prevention at emotional crisis na pinapatakbo ng NGF Mindstrong.',
+            },
+            tawagPaglaum: {
+              desc: 'Isang 24/7 crisis line na nakabase sa Cebu, para sa suicide prevention at emotional support sa Central Visayas.',
+            },
+            wisupport: {
+              desc: 'Ang text hotline ng Department of Social Welfare and Development.',
+            },
+            emergency911: {
+              desc: 'Ang pambansang emergency number para sa urgent na sitwasyon tulad ng agarang panganib o urgent na pangangalagang medikal.',
+            },
+          },
+        },
+        reflection: {
+          title: 'Ang Gusto Kong Maunawaan ng Iba',
+          intro: 'Pribadong espasyo para ilabas ang mga binubuhat mo. Walang tamang sagot, at hindi mo kailangang ibahagi ito kanino man.',
+          temporary: 'Nananatili ang iyong sulat sa screen lang na ito — hindi ito nai-save sa iyong account at hindi kailanman napapadala kahit saan. Kopyahin o i-share lang kung pipiliin mo, at burahin mo kahit kailan.',
+          prompts: [
+            'May mga bagay akong itinatago sa sarili ko na…',
+            'Gusto kong maintindihan ng mga tao na…',
+            'Nitong mga nakaraang araw, nahihirapan ako sa…',
+            'Isang bagay na kailangan ko ngayon ay…',
+          ],
+          empty: 'Sumulat nang marami o kaunti ayon sa gusto mo.',
+          clear: 'Burahin ang sulat',
+          cleared: 'Nabura na ang sulat',
+          copy: 'Kopyahin ang pagninilay',
+          copied: 'Nakopya na sa clipboard',
+          share: 'I-share ang pagninilay',
+          shareError: 'Hindi available ang pag-share sa ngayon. Maaari mong kopyahin ang iyong pagninilay.',
+        },
       },
     },
   },

@@ -4,16 +4,24 @@
  *
  * Deliberately *not* an alarm: warm cream/brand tones instead of the red the
  * High band uses on the score card, no exclamation marks, no diagnosis and no
- * urgency language. It offers three ways forward and nothing is ever done on
+ * urgency language. It offers four ways forward and nothing is ever done on
  * the patient's behalf:
  *
  *  - "Explore doctor consultations" hands back to the caller, which routes
  *    through the existing Clinics/booking flow (no new booking logic here);
- *  - "Reach out to someone you trust" opens a second, smaller modal holding a
- *    suggested opener the patient can share or copy — the recipient and the
- *    send button are always theirs, and the text carries no score or health
+ *  - "Reach out to someone you trust" opens a second, smaller modal holding
+ *    five message templates the patient picks from — list → preview →
+ *    share/copy. The recipient and the send button are always theirs, nothing
+ *    is sent automatically, and no template carries a score or health
  *    information;
+ *  - "More ways to find support" dismisses the reminder and hands back to the
+ *    caller, which opens the "More Ways to Find Support" section;
  *  - "Maybe later" closes it and leaves the result screen untouched.
+ *
+ * The "A little reminder" box shows ONE rotating line out of the eight in the
+ * i18n dictionaries. The index is chosen once, by the result screen, the
+ * moment the reminder decision is made (see services/encouragementRotation),
+ * so it stays stable for this result and never reshuffles on a re-render.
  *
  * Both modals are mounted only while open, so dismissing really does remove
  * the overlay from the tree (react-tester friendly, and no lingering view on
@@ -44,41 +52,75 @@ interface Props {
   onDismiss: () => void;
   /** Routes into the existing doctor consultation / booking entry point. */
   onExploreConsultations: () => void;
+  /**
+   * Opens "More Ways to Find Support". Called after this modal dismisses
+   * itself, exactly like the consultation action, so the reminder is never
+   * left sitting behind the section it opened.
+   */
+  onOpenSupport: () => void;
+  /**
+   * Which of the eight rotating encouragement lines this result shows.
+   * Chosen once per freshly completed High run by AssessmentResultScreen.
+   */
+  encouragementIndex: number;
 }
 
 export const GentleReminderModal: React.FC<Props> = ({
   visible,
   onDismiss,
   onExploreConsultations,
+  onOpenSupport,
+  encouragementIndex,
 }) => {
   const { t } = useTranslation();
   const copy = t.results.gentleReminder;
+  const templates = copy.messageSheet.templates;
 
   // The suggested-message sheet lives inside the same component but in its own
   // Modal: opening it dismisses the reminder, and closing it lands straight on
   // the assessment result — the reminder is never re-opened behind it.
   const [messageOpen, setMessageOpen] = useState(false);
+  // Explicit choice: null = the template list, otherwise the chosen template's
+  // preview. Share/Copy only ever act on an explicit selection.
+  const [selectedTemplate, setSelectedTemplate] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
   const [shareFailed, setShareFailed] = useState(false);
 
-  const openMessageSheet = () => {
-    onDismiss();
+  const chosen = selectedTemplate != null ? templates[selectedTemplate] : null;
+
+  // The rotating body; `reminderBody` stays as the dictionary fallback if the
+  // index ever points outside the list (older dictionary, newer component).
+  const reminderBody = copy.encouragements[encouragementIndex] ?? copy.reminderBody;
+
+  const resetSheet = () => {
+    setSelectedTemplate(null);
     setCopied(false);
     setShareFailed(false);
+  };
+
+  const openMessageSheet = () => {
+    onDismiss();
+    resetSheet();
     setMessageOpen(true);
   };
 
   const closeMessageSheet = () => {
     setMessageOpen(false);
+    resetSheet();
+  };
+
+  const chooseTemplate = (index: number) => {
+    setSelectedTemplate(index);
     setCopied(false);
     setShareFailed(false);
   };
 
   /** Native share sheet only — the patient picks the recipient and sends. */
   const shareMessage = async () => {
+    if (!chosen) return;
     setShareFailed(false);
     try {
-      await Share.share({ message: copy.messageSheet.suggested });
+      await Share.share({ message: chosen.text });
     } catch {
       // Cancelled or unavailable: stay on the sheet and offer Copy instead.
       setShareFailed(true);
@@ -87,9 +129,10 @@ export const GentleReminderModal: React.FC<Props> = ({
 
   /** Clipboard fallback, so the message is reachable without a share target. */
   const copyMessage = () => {
+    if (!chosen) return;
     setShareFailed(false);
     try {
-      Clipboard.setString(copy.messageSheet.suggested);
+      Clipboard.setString(chosen.text);
       setCopied(true);
     } catch {
       setShareFailed(true);
@@ -99,6 +142,11 @@ export const GentleReminderModal: React.FC<Props> = ({
   const exploreConsultations = () => {
     onDismiss();
     onExploreConsultations();
+  };
+
+  const openSupport = () => {
+    onDismiss();
+    onOpenSupport();
   };
 
   return (
@@ -138,7 +186,7 @@ export const GentleReminderModal: React.FC<Props> = ({
                       <Ionicons name="sparkles-outline" size={13} color={tone('#C4907A')} />
                       <Text style={styles.reminderLabel}>{copy.reminderLabel}</Text>
                     </View>
-                    <Text style={styles.reminderBody}>{copy.reminderBody}</Text>
+                    <Text style={styles.reminderBody}>{reminderBody}</Text>
                   </View>
 
                   {/* Action 1 — the existing consultation/booking entry point. */}
@@ -158,7 +206,8 @@ export const GentleReminderModal: React.FC<Props> = ({
                     <Ionicons name="arrow-forward" size={16} color={Colors.white} />
                   </TouchableOpacity>
 
-                  {/* Action 2 — a suggested message, shared or copied by hand. */}
+                  {/* Action 2 — five message templates, shared or copied by
+                      hand. Nothing is ever sent from here. */}
                   <TouchableOpacity
                     style={styles.secondaryBtn}
                     onPress={openMessageSheet}
@@ -175,7 +224,25 @@ export const GentleReminderModal: React.FC<Props> = ({
                     <Ionicons name="chevron-forward" size={16} color={Colors.textHint} />
                   </TouchableOpacity>
 
-                  {/* Action 3 — plain dismissal, result screen stays as it was. */}
+                  {/* Action 3 — the "More Ways to Find Support" section, opened
+                      by the caller once this modal has stepped aside. */}
+                  <TouchableOpacity
+                    style={styles.secondaryBtn}
+                    onPress={openSupport}
+                    activeOpacity={0.8}
+                    accessibilityRole="button"
+                  >
+                    <View style={styles.secondaryIcon}>
+                      <Ionicons name="heart-outline" size={18} color={tone('#C4907A')} />
+                    </View>
+                    <View style={styles.actionTextWrap}>
+                      <Text style={styles.secondaryLabel}>{copy.actions.moreWays.label}</Text>
+                      <Text style={styles.secondarySub}>{copy.actions.moreWays.sub}</Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={16} color={Colors.textHint} />
+                  </TouchableOpacity>
+
+                  {/* Action 4 — plain dismissal, result screen stays as it was. */}
                   <TouchableOpacity
                     style={styles.laterBtn}
                     onPress={onDismiss}
@@ -221,62 +288,110 @@ export const GentleReminderModal: React.FC<Props> = ({
 
                   <Text style={styles.message}>{copy.messageSheet.intro}</Text>
 
-                  <View style={styles.messageCard}>
-                    <Ionicons name="chatbubble-outline" size={16} color={tone('#C4907A')} />
-                    <Text style={styles.messageText}>{copy.messageSheet.suggested}</Text>
-                  </View>
+                  {!chosen ? (
+                    <>
+                      {/* Step 1 — pick a template. Nothing is sent, nothing is
+                          pre-addressed: the patient decides everything. */}
+                      <Text style={styles.choosePrompt}>{copy.messageSheet.choosePrompt}</Text>
+                      {templates.map((template, index) => (
+                        <TouchableOpacity
+                          key={template.label}
+                          style={styles.templateRow}
+                          onPress={() => chooseTemplate(index)}
+                          activeOpacity={0.75}
+                          accessibilityRole="button"
+                        >
+                          <View style={styles.templateIcon}>
+                            <Ionicons name="chatbubble-outline" size={15} color={tone('#C4907A')} />
+                          </View>
+                          <View style={styles.actionTextWrap}>
+                            <Text style={styles.templateLabel}>{template.label}</Text>
+                            <Text style={styles.templateDesc}>{template.desc}</Text>
+                          </View>
+                          <Ionicons name="chevron-forward" size={16} color={Colors.textHint} />
+                        </TouchableOpacity>
+                      ))}
 
-                  {copied && (
-                    <View style={styles.statusRow}>
-                      <Ionicons name="checkmark-circle" size={14} color={tone('#2E7D32')} />
-                      <Text style={styles.statusText}>{copy.messageSheet.copied}</Text>
-                    </View>
+                      <TouchableOpacity
+                        style={styles.laterBtn}
+                        onPress={closeMessageSheet}
+                        activeOpacity={0.7}
+                        accessibilityRole="button"
+                      >
+                        <Text style={styles.laterText}>{copy.messageSheet.close}</Text>
+                      </TouchableOpacity>
+                    </>
+                  ) : (
+                    <>
+                      {/* Step 2 — preview the chosen text, then share or copy
+                          it by hand. The send decision stays with the patient. */}
+                      <View style={styles.messageCard}>
+                        <Ionicons name="chatbubble-outline" size={16} color={tone('#C4907A')} />
+                        <Text style={styles.messageText}>{chosen.text}</Text>
+                      </View>
+
+                      {copied && (
+                        <View style={styles.statusRow}>
+                          <Ionicons name="checkmark-circle" size={14} color={tone('#2E7D32')} />
+                          <Text style={styles.statusText}>{copy.messageSheet.copied}</Text>
+                        </View>
+                      )}
+                      {shareFailed && (
+                        <View style={styles.statusRow}>
+                          <Ionicons name="information-circle-outline" size={14} color={tone('#B26A00')} />
+                          <Text style={[styles.statusText, styles.statusWarn]}>
+                            {copy.messageSheet.shareError}
+                          </Text>
+                        </View>
+                      )}
+
+                      <TouchableOpacity
+                        style={styles.primaryBtn}
+                        onPress={shareMessage}
+                        activeOpacity={0.85}
+                        accessibilityRole="button"
+                      >
+                        <View style={styles.primaryIcon}>
+                          <Ionicons name="share-outline" size={17} color={Colors.white} />
+                        </View>
+                        <View style={styles.actionTextWrap}>
+                          <Text style={styles.primaryLabel}>{copy.messageSheet.share}</Text>
+                        </View>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        style={styles.secondaryBtn}
+                        onPress={copyMessage}
+                        activeOpacity={0.8}
+                        accessibilityRole="button"
+                      >
+                        <View style={styles.secondaryIcon}>
+                          <Ionicons name="copy-outline" size={17} color={tone('#C4907A')} />
+                        </View>
+                        <View style={styles.actionTextWrap}>
+                          <Text style={styles.secondaryLabel}>{copy.messageSheet.copy}</Text>
+                        </View>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        style={styles.laterBtn}
+                        onPress={() => setSelectedTemplate(null)}
+                        activeOpacity={0.7}
+                        accessibilityRole="button"
+                      >
+                        <Text style={styles.laterText}>{copy.messageSheet.back}</Text>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        style={styles.laterBtn}
+                        onPress={closeMessageSheet}
+                        activeOpacity={0.7}
+                        accessibilityRole="button"
+                      >
+                        <Text style={styles.laterText}>{copy.messageSheet.close}</Text>
+                      </TouchableOpacity>
+                    </>
                   )}
-                  {shareFailed && (
-                    <View style={styles.statusRow}>
-                      <Ionicons name="information-circle-outline" size={14} color={tone('#B26A00')} />
-                      <Text style={[styles.statusText, styles.statusWarn]}>
-                        {copy.messageSheet.shareError}
-                      </Text>
-                    </View>
-                  )}
-
-                  <TouchableOpacity
-                    style={styles.primaryBtn}
-                    onPress={shareMessage}
-                    activeOpacity={0.85}
-                    accessibilityRole="button"
-                  >
-                    <View style={styles.primaryIcon}>
-                      <Ionicons name="share-outline" size={17} color={Colors.white} />
-                    </View>
-                    <View style={styles.actionTextWrap}>
-                      <Text style={styles.primaryLabel}>{copy.messageSheet.share}</Text>
-                    </View>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={styles.secondaryBtn}
-                    onPress={copyMessage}
-                    activeOpacity={0.8}
-                    accessibilityRole="button"
-                  >
-                    <View style={styles.secondaryIcon}>
-                      <Ionicons name="copy-outline" size={17} color={tone('#C4907A')} />
-                    </View>
-                    <View style={styles.actionTextWrap}>
-                      <Text style={styles.secondaryLabel}>{copy.messageSheet.copy}</Text>
-                    </View>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={styles.laterBtn}
-                    onPress={closeMessageSheet}
-                    activeOpacity={0.7}
-                    accessibilityRole="button"
-                  >
-                    <Text style={styles.laterText}>{copy.messageSheet.close}</Text>
-                  </TouchableOpacity>
                 </View>
               </ScrollView>
             </SafeAreaView>
@@ -458,6 +573,44 @@ const makeStyles = () => StyleSheet.create({
     lineHeight: 20,
     color: Colors.textPrimary,
     fontStyle: 'italic',
+  },
+
+  choosePrompt: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: Colors.textSecondary,
+    marginBottom: 8,
+  },
+  templateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: Colors.surface,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    marginBottom: 8,
+  },
+  templateIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: toneBg('#FCEDE6'),
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  templateLabel: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: Colors.textPrimary,
+  },
+  templateDesc: {
+    fontSize: 11,
+    lineHeight: 15,
+    color: Colors.textSecondary,
+    marginTop: 2,
   },
 
   laterBtn: {

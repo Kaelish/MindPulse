@@ -519,6 +519,7 @@ export const ceb: Translations = {
     saveFirstTitle: 'I-save una ang imong resulta?',
     saveFirstBody: 'Wala pa naisave ang imong resulta. Kon na-save, ipaambit nako kini sa imong doktor; kon mogawas ka karon, naa ra kini sa device — mahimo nimo nga balikon aron i-save gikan sa hub.',
     saveAndBook: 'I-save ug mag-book',
+    saveAndContinue: 'I-save ug magpadayon',
     leaveWithoutSaving: 'Gawas nga wala naisave',
     errorTitle: 'Sayop',
     errorBody: 'Wala ma-save ang imong resulta. Sulay pag-usab.',
@@ -527,6 +528,16 @@ export const ceb: Translations = {
       message: 'Ang imong MindPulse assessment nagpakita og taas nga lebel sa stress. Kini dili usa ka diagnosis, apan mahimong maayong higayon kini aron mohunong ug maghunahuna sa pagpangayo og tabang.',
       reminderLabel: 'Gamay nga pahinumdom',
       reminderBody: 'Angay ka nga madunggan. Okay ra ang pagpangayo og tabang, ugigo na ang usa ka gamay nga lakang para sa karong adlawa.',
+      encouragements: [
+        'Dili nimo kinahanglang sulhaton ang tanan karong adlawa.',
+        'Ang pagpahulay dili nimo kinahanglang suluton.',
+        'Angay ka nga madunggan, masabtan, ug suportahan.',
+        'Ang usa ka gamay nga lakang gihapon usa ka lakang paingon sa unang.',
+        'Okay ra ang pagpangayo og tabang, bisan kung wala ka kabalo unsay isulti.',
+        'Angay ka maglakaw sa imong kaugalingong paspas.',
+        'Ang imong lisod nga adlaw dili magbutang sa tibuok istorya nimo.',
+        'Dili nimo kinahanglang dad-on ang tanan nga mag-inusara.',
+      ],
       actions: {
         consult: {
           label: 'Tan-awa ang mga konsultasyon sa doktor',
@@ -536,18 +547,178 @@ export const ceb: Translations = {
           label: 'Pagkontak sa tawo nga imong gakasaligan',
           sub: 'Makatabang kini sa pagsugod sa usa ka panulti.',
         },
+        moreWays: {
+          label: 'Ubang paagi sa pagpangita og suporta',
+          sub: 'Andam, pangitaa ang beripikadong mga kapanguhaan, sulat sa pribado, o ipadayon ang MindPlant.',
+        },
         later: 'Mamaya na',
       },
       closeA11y: 'Sirhan ang malumo nga pahinumdom',
       messageSheet: {
         title: 'Mensahe nga ikaw maoy mopadala',
-        intro: 'Suggestion lamang kini — ikaw ang mopili kung kinsa ang dawat niini ug ikaw usab ang mopadala. Walay awtomatikong pagpadala.',
-        suggested: 'Kumusta, medyo gidaghanon akong kasinian ug kabalaka niining milabay nga mga adlaw. Aduna ka bay oras para makigsulti? Sa akong hunahuna, kinahanglan nako og tawo nga maminaw nako.',
+        intro: 'Piliha ang mensahe nga mopasibo sa paagi nimo nga pagkontak — ikaw ang mopili kung kinsa ang dawat ug ikaw usab ang mopadala. Walay awtomatikong pagpadala.',
+        choosePrompt: 'Piliha usa niining lima ka mensahe:',
+        templates: [
+          {
+            label: 'Yano nga pagpangumusta',
+            desc: 'Sayon nga pagsugod aron makigstorya, nga wala magbutyag og labaw pa sa gusto nimo.',
+            text: 'Kumusta! Busy ka ba usahay? Daghan kong gihunahuna niining milabay nga mga adlaw ug gusto kong makigstorya kanimo.',
+          },
+          {
+            label: 'Tawo nga maminaw',
+            desc: 'Pangayo og pagpamati, dili dayon og solusyon.',
+            text: 'Daghan kong gihunahuna niining milabay nga mga adlaw. Mahimo ka bang maminaw usahay? Wala ko kinahanglan nga sulbadon nimo ang bisan unsa.',
+          },
+          {
+            label: 'Pagpaila ug uban',
+            desc: 'Adtoa ang kauban — ang pagkauban usahay igo na.',
+            text: 'Gusto ba nimo nga magpuyo ta usahay? Sa akong hunahuna, makatabang ang adunay kauban.',
+          },
+          {
+            label: 'Lisod ang akong giagian',
+            desc: 'Sultihing lisod karon ang kahimtang ug pangayo og pagpangulti.',
+            text: 'Nagaagian ako sa lisod nga panahon ug nanginanglan og suporta. Mahimo ba nga makigstorya kita?',
+          },
+          {
+            label: 'Nanginanglan ko og gamay nga tabang',
+            desc: 'Pangayoa ang tabang sa paghunahuna og maayo.',
+            text: 'Mura kog nalunod. Mahimo ba nimong tabangan ako nga hunahunaon ang usa ka butang?',
+          },
+        ],
         share: 'Ipaambit ang mensahe',
         copy: 'Kopyaha ang mensahe',
         copied: 'Gikopya na sa clipboard',
         shareError: 'Dili magamit ang pagpaambit karon. Mahimo nimong kopyahin ang mensahe.',
+        back: 'Pili lain nga mensahe',
         close: 'Sirhan',
+      },
+      support: {
+        title: 'Ubang paagi sa pagpangita og suporta',
+        intro: 'Upat ka malumong mga kapilian — gamita ang nahimo nimong tama karon. Walay napadala o naisave dinhi gawas kon ikaw ang mopili sa pagpaambit.',
+        close: 'Sirhan',
+        back: 'Balik',
+        cards: {
+          prep: {
+            label: 'Andama ang Konsultasyon',
+            sub: 'Ihanda ang imong mga hunahuna sa dili makigstorya sa usa ka propesyonal.',
+          },
+          directory: {
+            label: 'Kahibaloang ang Imong mga Kapilian sa Suporta',
+            sub: 'Beripikado nga mga serbisyo sa Pilipinas ug Cebu, uban sa ilang mga gigikanan.',
+          },
+          reflection: {
+            label: 'Ang Gusto Kog Mahibaloan sa Ubang Tawo',
+            sub: 'Pribadong lugar para magsulat — para kanimo ra.',
+          },
+          plant: {
+            label: 'Ipadayon ang MindPlant',
+            sub: 'Ipadayon gikan sa imong nahimutangan sa imong tanom.',
+          },
+        },
+        prep: {
+          title: 'Andama ang Konsultasyon',
+          intro: 'Pagsulat og pipila ka nota aron magsugod ang imong konsulta sa imong gusto. Kanang mga nota mao ra nang nahimo sa screen nga kini — kini gyud dili ipinadala o gi-upload.',
+          prompts: [
+            'Unsa ang gusto nimo nga hisgutan?',
+            'Kailan nimo nasinati kini nga mga pagduol-duol?',
+            'Unsaon sa adlaw-adlaw nga kinabuhi nimo nga naapektuhan kini?',
+            'Unsa nga mga pangutana ang gusto nimo ipangutana sa doktor?',
+          ],
+          notesTitle: 'Ang imong mga nota sa konsultasyon',
+          empty: 'Mamugnaw dinhi ang imong mga tubag samtang nagsulat ka.',
+          privacy: 'Kanang mga nota naa ra sa screen nga kini. Walay naisave sa imong account ug walay napadala bisan asa — ipaambit lang kon gusto nimo.',
+          copy: 'Kopyaha ang mga nota',
+          copied: 'Gikopya na sa clipboard',
+          share: 'Ipaambit ang mga nota',
+          shareError: 'Dili magamit ang pagpaambit karon. Mahimo nimong kopyahin ang mga nota.',
+          clear: 'Papahawa ang mga nota',
+          cleared: 'Napahawa na ang mga nota',
+          book: 'Adto sa mga konsultasyon',
+        },
+        directory: {
+          title: 'Kahibaloang ang Imong mga Kapilian sa Suporta',
+          intro: 'Tinuod nga mga serbisyo nga maabot nimo — matag kontak dinhi gisusi batok sa opisyal nga gigikanan.',
+          notEmergency: 'Ang taas nga resulta sa MindPulse dili emergency. Gilista kini aron mahibaloan nimo asa ang suporta kon kinahanglan nimo.',
+          verifiedFmt: 'Gisusi ang mga detalye niadtong {date}',
+          source: 'Gigikanan',
+          call: 'Tawagi',
+          text: 'I-text',
+          website: 'Website',
+          openApp: 'Buksan ang mga konsultasyon sa MindPulse',
+          sections: {
+            care: {
+              label: 'Mga propesyonal sa pangalagad sa kahimsog',
+              sub: 'Beripikado nga mga doktor sa MindPulse ug mga pampublikong ospital.',
+            },
+            school: {
+              label: 'Pagpanudlo ug pagpangayo sa eskwelahan',
+              sub: 'Mga serbisyong pagpangayo para sa mga estudyante.',
+            },
+            community: {
+              label: 'Mga sentro sa kahimsog sa komunidad',
+              sub: 'Mga lokal nga serbisyong pangkalisod sa barangay ug lungsod.',
+            },
+            ph: {
+              label: 'Mga serbisyong suporta sa kahimsog sa pangisip sa Pilipinas',
+              sub: 'Mga hotline nga makatawag ka o ma-text.',
+            },
+            emergency: {
+              label: 'Emerhensya',
+              sub: 'Para sa daghan nga adunay peligro nga mga sitwasyon lamang.',
+            },
+          },
+          resources: {
+            mindpulse: {
+              desc: 'Tan-awa ang beripikado nga mga clinician sa MindPulse ug pagbuhat og session pinaagi sa app.',
+            },
+            vsmmc: {
+              desc: 'Pampublikong ospital sa Cebu City nga adunay Center for Behavioral Sciences.',
+            },
+            upCebu: {
+              desc: 'Kumpidensyal nga pagpangayo sa propesyonal nga guidance counselor sa UP Cebu Office of Student Affairs.',
+              eligibility: 'Para sa mga estudyante sa UP Cebu lamang.',
+            },
+            rhu: {
+              desc: 'Ang mga barangay health station ug rural health unit mao ang motagad sa kasagarang mga kabalaka sa kahimsog — pangitaa ang pinakamalapit kanimo.',
+            },
+            ncmh: {
+              desc: 'Ang nasyonal nga crisis line sa gobyerno nga National Center for Mental Health.',
+            },
+            intouch: {
+              desc: 'Libre ug anonimong 24/7 crisis line nga gipadagan sa usa ka non-profit nga organisasyon.',
+            },
+            hopeline: {
+              desc: '24/7 toll-free nga linya sa suicide prevention ug emotional crisis nga gipadagan sa NGF Mindstrong.',
+            },
+            tawagPaglaum: {
+              desc: '24/7 crisis line nga base sa Cebu, para sa suicide prevention ug emotional support sa Central Visayas.',
+            },
+            wisupport: {
+              desc: 'Ang text hotline sa Department of Social Welfare and Development.',
+            },
+            emergency911: {
+              desc: 'Ang nasyonal nga emergency number para sa urgent nga sitwasyon sama sa hataas nga peligro o urgent nga medikal nga panginahanglan.',
+            },
+          },
+        },
+        reflection: {
+          title: 'Ang Gusto Kog Mahibaloan sa Ubang Tawo',
+          intro: 'Pribadong lugar aron ibutang ang imong gikuyuran. Wala sayup nga tubag, ug dili nimo kinahanglang ipaambit kini kang bisan kinsa.',
+          temporary: 'Ang imong pagsulat naa ra sa screen nga kini — dili kini naisave sa imong account ug walay napadala bisan asa. Kopyaha o ipaambit lang kon pilion nimo, ug papahawa kanus-a nimo gusto.',
+          prompts: [
+            'Adunay mga butang nga gitago nako sa akong kaugalingon nga…',
+            'Gusto nako maintindihan sa mga tawo nga…',
+            'Niining milabay nga mga adlaw, lisod ang…',
+            'Usa ka butang nga kinahanglan nako karon mao ang…',
+          ],
+          empty: 'Sulat ug daghan o gamay sumala sa imong gusto.',
+          clear: 'Papahawa ang pagsulat',
+          cleared: 'Napahawa na ang pagsulat',
+          copy: 'Kopyaha ang pagsusi',
+          copied: 'Gikopya na sa clipboard',
+          share: 'Ipaambit ang pagsusi',
+          shareError: 'Dili magamit ang pagpaambit karon. Mahimo nimong kopyahin ang imong pagsusi.',
+        },
       },
     },
   },

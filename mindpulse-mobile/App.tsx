@@ -764,6 +764,7 @@ function App() {
                 <AssessmentNavigator
                   onExit={() => setCurrentTab('profile')}
                   onBookSession={() => setCurrentTab('clinics')}
+                  onOpenPlantProgress={() => changeScreen('plantProgress')}
                 />
               )}
               {currentTab !== 'home' &&

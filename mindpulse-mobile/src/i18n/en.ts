@@ -531,6 +531,7 @@ export const en: Translations = {
     saveFirstTitle: 'Save your result first?',
     saveFirstBody: "Your result hasn't been saved yet. Saving shares it with your doctor; leaving now keeps it on this device only — you can still come back and save it from the hub.",
     saveAndBook: 'Save & book',
+    saveAndContinue: 'Save & continue',
     leaveWithoutSaving: 'Leave without saving',
     errorTitle: 'Error',
     errorBody: 'Could not save your result. Try again.',
@@ -539,6 +540,16 @@ export const en: Translations = {
       message: "Your MindPulse assessment indicates a High stress level. This result isn't a diagnosis, but it may be a good time to pause and consider reaching out for support.",
       reminderLabel: 'A little reminder',
       reminderBody: 'You deserve to be heard. Asking for help is okay, and taking one small step is enough for today.',
+      encouragements: [
+        "You don't have to figure everything out today.",
+        'Rest is not something you have to earn.',
+        'You deserve to be heard, understood, and supported.',
+        'One small step is still a step forward.',
+        "It's okay to ask for help, even when you don't know what to say.",
+        'You are allowed to take things at your own pace.',
+        'Your difficult days do not define your entire story.',
+        "You don't need to carry everything by yourself.",
+      ],
       actions: {
         consult: {
           label: 'Explore doctor consultations',
@@ -548,18 +559,178 @@ export const en: Translations = {
           label: 'Reach out to someone you trust',
           sub: 'Get a little help starting a conversation.',
         },
+        moreWays: {
+          label: 'More ways to find support',
+          sub: 'Prepare, look up verified resources, write privately, or continue with MindPlant.',
+        },
         later: 'Maybe later',
       },
       closeA11y: 'Close the gentle reminder',
       messageSheet: {
         title: 'A message you can send',
-        intro: 'This is only a suggestion — you choose who to send it to, and you send it yourself. Nothing goes out automatically.',
-        suggested: "Hey, I've been feeling a little overwhelmed lately. Would you have some time to talk? I think I could use someone to listen.",
+        intro: 'Pick the message that fits how you want to reach out — you choose who to send it to, and you send it yourself. Nothing goes out automatically.',
+        choosePrompt: 'Choose one of these five messages:',
+        templates: [
+          {
+            label: 'A casual check-in',
+            desc: 'A light opener to catch up, without sharing more than you want to.',
+            text: "Hey! Are you free sometime? I've had a lot on my mind lately and would love to catch up.",
+          },
+          {
+            label: 'Someone to listen',
+            desc: 'Ask for listening, not for solutions.',
+            text: "I've had a lot on my mind lately. Could you listen for a bit? I don't need you to fix anything.",
+          },
+          {
+            label: 'Spend some time together',
+            desc: 'Invite some company — being together can be enough.',
+            text: 'Would you like to spend some time together? I think having some company would help.',
+          },
+          {
+            label: "I'm having a difficult time",
+            desc: 'Say things feel hard right now and ask to talk.',
+            text: "I've been going through a difficult time and could use some support. Can we talk?",
+          },
+          {
+            label: 'I could use a little help',
+            desc: 'Ask someone to help you think something through.',
+            text: "I'm feeling a bit overwhelmed. Could you help me think through something?",
+          },
+        ],
         share: 'Share message',
         copy: 'Copy message',
         copied: 'Copied to clipboard',
         shareError: 'Sharing isn’t available right now. You can copy the message instead.',
+        back: 'Choose another message',
         close: 'Close',
+      },
+      support: {
+        title: 'More ways to find support',
+        intro: 'Four gentle options — use whichever feels right today. Nothing here is sent or saved unless you choose to share it.',
+        close: 'Close',
+        back: 'Back',
+        cards: {
+          prep: {
+            label: 'Prepare for a Consultation',
+            sub: 'Organise your thoughts before talking to a professional.',
+          },
+          directory: {
+            label: 'Know Your Support Options',
+            sub: 'Verified Philippine and Cebu support services, with sources.',
+          },
+          reflection: {
+            label: 'What I Wish Someone Understood',
+            sub: 'A private space to write — just for you.',
+          },
+          plant: {
+            label: 'Continue with MindPlant',
+            sub: 'Pick up where you left off with your plant.',
+          },
+        },
+        prep: {
+          title: 'Prepare for a Consultation',
+          intro: 'Jot down a few notes so your visit starts where you want it to. These notes stay on this screen — they are never sent or uploaded.',
+          prompts: [
+            'What would you like to discuss?',
+            'When did you start noticing these concerns?',
+            'How have these concerns affected your daily life?',
+            'What questions would you like to ask the doctor?',
+          ],
+          notesTitle: 'Your consultation notes',
+          empty: 'Your answers will appear here as you write them.',
+          privacy: 'These notes live only on this screen. Nothing is saved to your account or sent anywhere — share them only if you want to.',
+          copy: 'Copy notes',
+          copied: 'Copied to clipboard',
+          share: 'Share notes',
+          shareError: 'Sharing isn’t available right now. You can copy the notes instead.',
+          clear: 'Clear notes',
+          cleared: 'Notes cleared',
+          book: 'Go to consultations',
+        },
+        directory: {
+          title: 'Know Your Support Options',
+          intro: 'Real services you can reach — every contact below was checked against an official source.',
+          notEmergency: 'A High MindPulse result is not an emergency. These are listed so you know where support exists when you want it.',
+          verifiedFmt: 'Details checked on {date}',
+          source: 'Source',
+          call: 'Call',
+          text: 'Text',
+          website: 'Website',
+          openApp: 'Open consultations in MindPulse',
+          sections: {
+            care: {
+              label: 'Healthcare professionals',
+              sub: 'Verified doctors in MindPulse and government hospitals.',
+            },
+            school: {
+              label: 'School guidance and counseling',
+              sub: 'Counseling services for enrolled students.',
+            },
+            community: {
+              label: 'Community health centers',
+              sub: 'Local barangay and city health services.',
+            },
+            ph: {
+              label: 'Philippine mental health support',
+              sub: 'Helplines you can call or text.',
+            },
+            emergency: {
+              label: 'Emergency',
+              sub: 'For urgent, life-threatening situations only.',
+            },
+          },
+          resources: {
+            mindpulse: {
+              desc: 'Browse the verified clinicians available in MindPulse and book a session through the app.',
+            },
+            vsmmc: {
+              desc: 'A government hospital in Cebu City with a Center for Behavioral Sciences.',
+            },
+            upCebu: {
+              desc: 'Confidential counseling with professional guidance counselors at the UP Cebu Office of Student Affairs.',
+              eligibility: 'For UP Cebu students only.',
+            },
+            rhu: {
+              desc: 'Barangay health stations and rural health units handle everyday health concerns — ask for the one nearest you.',
+            },
+            ncmh: {
+              desc: 'The national crisis line of the government’s National Center for Mental Health.',
+            },
+            intouch: {
+              desc: 'A free and anonymous 24/7 crisis line run by a non-profit organization.',
+            },
+            hopeline: {
+              desc: 'A 24/7 toll-free suicide prevention and emotional crisis line run by NGF Mindstrong.',
+            },
+            tawagPaglaum: {
+              desc: 'A 24/7 crisis line based in Cebu, for suicide prevention and emotional support in Central Visayas.',
+            },
+            wisupport: {
+              desc: 'The Department of Social Welfare and Development’s text hotline.',
+            },
+            emergency911: {
+              desc: 'The national emergency number for urgent situations such as immediate danger or urgent medical needs.',
+            },
+          },
+        },
+        reflection: {
+          title: 'What I Wish Someone Understood',
+          intro: 'A private space to put down what you have been carrying. There are no right answers, and you do not have to share it with anyone.',
+          temporary: 'Your writing stays on this screen only — it is not saved to your account and never sent anywhere. Copy or share it only if you choose to, and clear it whenever you like.',
+          prompts: [
+            "Something I've been keeping to myself is...",
+            'I wish people understood that...',
+            "Lately, I've been struggling with...",
+            'One thing I need right now is...',
+          ],
+          empty: 'Write as much or as little as you like.',
+          clear: 'Clear writing',
+          cleared: 'Writing cleared',
+          copy: 'Copy reflection',
+          copied: 'Copied to clipboard',
+          share: 'Share reflection',
+          shareError: 'Sharing isn’t available right now. You can copy your reflection instead.',
+        },
       },
     },
   },
