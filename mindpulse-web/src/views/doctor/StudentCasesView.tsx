@@ -46,6 +46,25 @@ const downloadCsv = (rows: StudentCase[]): void => {
   URL.revokeObjectURL(url);
 };
 
+// Display priority: High Risk → Moderate Risk → Low Risk (unknown/"No Assessment" last).
+const RISK_RANK: Record<string, number> = {
+  'High Risk': 0,
+  'Moderate Risk': 1,
+  'Low Risk': 2,
+};
+
+/** Newest assessment first within each risk group; patients without an assessment sink to the bottom. */
+export const compareCases = (a: StudentCase, b: StudentCase): number => {
+  const rankDiff = (RISK_RANK[a.status] ?? 3) - (RISK_RANK[b.status] ?? 3);
+  if (rankDiff !== 0) return rankDiff;
+
+  const aTime = a.lastAssessmentAt ? Date.parse(a.lastAssessmentAt) : Number.NEGATIVE_INFINITY;
+  const bTime = b.lastAssessmentAt ? Date.parse(b.lastAssessmentAt) : Number.NEGATIVE_INFINITY;
+  if (aTime !== bTime) return bTime - aTime;
+
+  return a.name.localeCompare(b.name);
+};
+
 export const StudentCasesView: React.FC<StudentCasesViewProps> = ({ onViewDetails }) => {
   const [loadedStudents, setLoadedStudents] = useState<StudentCase[]>(students);
   const [isLoading, setIsLoading] = useState(true);
@@ -75,11 +94,14 @@ export const StudentCasesView: React.FC<StudentCasesViewProps> = ({ onViewDetail
 
   const filteredStudents = useMemo(
     () =>
-      loadedStudents.filter(
-        (student) =>
-          (status === 'All Status' || student.status === status) &&
-          `${student.name} ${student.program}`.toLowerCase().includes(search.toLowerCase()),
-      ),
+      loadedStudents
+        .filter(
+          (student) =>
+            (status === 'All Status' || student.status === status) &&
+            `${student.name} ${student.program}`.toLowerCase().includes(search.toLowerCase()),
+        )
+        // Risk groups first (High → Moderate → Low), newest assessment first inside each group.
+        .sort(compareCases),
     [loadedStudents, search, status],
   );
 

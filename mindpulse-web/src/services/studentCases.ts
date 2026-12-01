@@ -22,6 +22,8 @@ export interface StudentCaseRecord {
   age: number;
   status: StudentCaseStatus;
   lastAssessment: string;
+  /** ISO timestamp of the newest daily assessment (null when none) — used for sorting; `lastAssessment` is the display string. */
+  lastAssessmentAt: string | null;
   score: number;
   trend: string;
   /** Dominant emotion from the latest session's facial scan (happy / neutral / sad). */
@@ -129,6 +131,7 @@ const buildStudentCase = (
     age: formatAge(profile.birth_date),
     status,
     lastAssessment: formatDate(latest?.created_at ?? null),
+    lastAssessmentAt: latest?.created_at ?? null,
     score,
     trend,
     emotion: latest?.emotion ?? null,
